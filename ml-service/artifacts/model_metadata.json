@@ -1,0 +1,43 @@
+{
+  "model_version": "xgb-demand-v1",
+  "trained_at": "2026-12-11T16:46:26.563264+00:00",
+  "train_samples": 28800,
+  "val_samples": 7200,
+  "feature_names": [
+    "own_price",
+    "price_ratio_vs_min",
+    "price_ratio_vs_avg",
+    "own_stock_status_code",
+    "competitor_min_price",
+    "competitor_avg_price",
+    "competitor_in_stock_ratio",
+    "min_comp_in_stock",
+    "category_code",
+    "own_rating",
+    "log_review_count",
+    "rating_vs_comp_avg",
+    "seasonal_trend_index"
+  ],
+  "monotone_constraints": [
+    -1,
+    -1,
+    -1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1
+  ],
+  "metrics": {
+    "val_r2_log": 0.9924,
+    "val_mae_units": 11.83,
+    "val_rmse_units": 27.49,
+    "val_mape_pct": 7.0,
+    "monotonicity_violations": 0
+  }
+}
