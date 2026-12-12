@@ -23,7 +23,8 @@ const competitorSchema = new mongoose.Schema(
     },
     marketplace: {
       type: String,
-      enum: ['Amazon', 'Flipkart', 'Meesho', 'Other'],
+      enum: ['Amazon'],
+      default: 'Amazon',
       required: true
     },
     price: {

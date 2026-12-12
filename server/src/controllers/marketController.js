@@ -1,7 +1,7 @@
 import { Product } from '../models/Product.js';
 import { Competitor } from '../models/Competitor.js';
 import { syncMarketplaceCompetitors } from '../services/marketDataService.js';
-import { searchAmazonProducts } from '../services/serpApiService.js';
+import { searchAmazonProducts, suggestAmazonProducts } from '../services/serpApiService.js';
 
 export const getCompetitors = async (req, res) => {
   try {
@@ -22,13 +22,19 @@ export const syncCompetitors = async (req, res) => {
   try {
     const { productId } = req.params;
     const userId = req.user ? req.user._id : null;
+    const customApiKey = req.headers['x-serpapi-key'] || req.query.apiKey;
+    const domain = req.query.domain || 'amazon.in';
+
     const product = await Product.findOne({ _id: productId, userId });
 
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    const updatedCompetitors = await syncMarketplaceCompetitors(productId, product);
+    const updatedCompetitors = await syncMarketplaceCompetitors(productId, product, {
+      apiKey: customApiKey,
+      domain
+    });
     res.json(updatedCompetitors);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -52,6 +58,27 @@ export const searchAmazon = async (req, res) => {
     });
 
     res.json(results);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const suggestAmazon = async (req, res) => {
+  try {
+    const { query, domain } = req.query;
+    const customApiKey = req.headers['x-serpapi-key'] || req.query.apiKey;
+
+    if (!query || !String(query).trim()) {
+      return res.json({ success: true, mode: 'idle', query: '', suggestions: [] });
+    }
+
+    const result = await suggestAmazonProducts({
+      query,
+      domain: domain || 'amazon.in',
+      apiKey: customApiKey
+    });
+
+    res.json(result);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

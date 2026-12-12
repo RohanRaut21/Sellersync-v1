@@ -31,10 +31,8 @@ export const registerUser = async (req, res) => {
       name: name || 'Online Seller',
       email: normalizedEmail,
       password,
-      storeName: storeName || 'My Marketplace Store',
-      connectedMarketplaces: connectedMarketplaces && connectedMarketplaces.length > 0 
-        ? connectedMarketplaces 
-        : ['Amazon', 'Flipkart']
+      storeName: storeName || 'My Amazon Store',
+      connectedMarketplaces: ['Amazon']
     });
 
     res.status(201).json({
@@ -109,9 +107,7 @@ export const updateProfile = async (req, res) => {
 
     user.name = req.body.name || user.name;
     user.storeName = req.body.storeName || user.storeName;
-    if (req.body.connectedMarketplaces) {
-      user.connectedMarketplaces = req.body.connectedMarketplaces;
-    }
+    user.connectedMarketplaces = ['Amazon'];
     if (req.body.password) {
       user.password = req.body.password;
     }

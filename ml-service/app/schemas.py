@@ -36,16 +36,38 @@ class ShapDriver(BaseModel):
     explanation: str
 
 
+class Stage1Features(BaseModel):
+    own_price: float
+    price_ratio_vs_competitor: float
+    own_stock: int
+    low_stock_threshold: int
+    own_stock_status: str
+    competitor_price: float
+    competitor_count: int
+    competitor_in_stock_pct: int
+    competitor_stock_summary: str
+    product_category: str
+    own_rating: float
+    review_count: int
+    competitor_rating: float
+    seasonal_trend_index: float
+    matched_brand: str
+    brand_popularity_tier: str
+
+
 class PredictResponse(BaseModel):
     predicted_demand_7d: int
     predicted_demand_30d: int
     demand_change_percent: str
+    demand_score: int
+    demand_tier: str
     recommended_price: float
     confidence_score: int
     projected_margin: str
     stock_runway_days: int
     pricing_rationale: str
     shap_drivers: List[ShapDriver]
+    stage1_features: Stage1Features
     seasonal_trend_index: Optional[float] = None
     matched_brand: Optional[str] = None
     inference_ms: Optional[float] = None

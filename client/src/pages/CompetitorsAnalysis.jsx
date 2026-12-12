@@ -36,7 +36,7 @@ export const CompetitorsAnalysis = () => {
         <Users2 className="w-10 h-10 text-slate-600 mx-auto" />
         <h2 className="text-lg font-bold text-white">No Products to Compare</h2>
         <p className="text-xs text-slate-400 max-w-md mx-auto">
-          Your inventory is currently empty. Add or import products in My Inventory to track competitor prices across Amazon, Flipkart, and Meesho.
+          Your inventory is currently empty. Add or import products in My Inventory to track competitor prices across Amazon.
         </p>
         <button
           onClick={() => setActiveTab('inventory')}
@@ -49,9 +49,7 @@ export const CompetitorsAnalysis = () => {
   }
 
   const competitors = prod.competitors || [];
-
-  const compPrices = competitors.map(c => c.price);
-  const avgPrice = +(compPrices.reduce((a, b) => a + b, 0) / (compPrices.length || 1)).toFixed(2);
+  const primaryComp = competitors[0] || { name: 'Amazon Listing', price: prod.currentPrice, marketplace: 'Amazon' };
 
   // Price comparison chart data
   const chartData = [
@@ -66,9 +64,8 @@ export const CompetitorsAnalysis = () => {
   ];
 
   // Buy Box estimation
-  const lowestComp = competitors.reduce((prev, curr) => prev.price < curr.price ? prev : curr, competitors[0]);
-  const isWinningBuyBox = prod.currentPrice <= (lowestComp?.price || 0) && prod.stock > 0;
-  const priceDiffLowest = prod.currentPrice - (lowestComp?.price || prod.currentPrice);
+  const isWinningBuyBox = prod.currentPrice <= (primaryComp?.price || 0) && prod.stock > 0;
+  const priceDiff = prod.currentPrice - (primaryComp?.price || prod.currentPrice);
 
   return (
     <div className="space-y-6">
@@ -87,7 +84,7 @@ export const CompetitorsAnalysis = () => {
             Competitor Prices for: {prod.name}
           </h1>
           <div className="flex items-center gap-2 mt-1 text-xs text-slate-400">
-            <span>Comparing current prices on <strong>Amazon, Flipkart, and Meesho</strong></span>
+            <span>Comparing current prices on <strong>Amazon</strong></span>
           </div>
         </div>
 
@@ -117,7 +114,7 @@ export const CompetitorsAnalysis = () => {
       </div>
 
       {/* Top Benchmark KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Your Price Card */}
         <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
@@ -131,29 +128,16 @@ export const CompetitorsAnalysis = () => {
           </span>
         </div>
 
-        {/* Lowest Market Price */}
+        {/* Amazon Competitor Price */}
         <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
-            Lowest Competitor Price
+            Competitor Price
           </span>
           <div className="text-2xl font-bold text-amber-400 mb-1">
-            ₹{lowestComp?.price.toFixed(2)}
+            ₹{Number(primaryComp?.price || 0).toFixed(2)}
           </div>
-          <span className="text-xs text-slate-400">
-            by {lowestComp?.name} ({lowestComp?.marketplace})
-          </span>
-        </div>
-
-        {/* Market Average Price */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
-            Average Competitor Price
-          </span>
-          <div className="text-2xl font-bold text-slate-200 mb-1">
-            ₹{avgPrice}
-          </div>
-          <span className="text-xs text-slate-400">
-            Across {competitors.length} competitor sellers
+          <span className="text-xs text-slate-400 line-clamp-1">
+            {primaryComp?.name} ({primaryComp?.marketplace})
           </span>
         </div>
 
@@ -174,8 +158,8 @@ export const CompetitorsAnalysis = () => {
           </div>
           <span className="text-xs text-slate-300">
             {isWinningBuyBox 
-              ? 'You have the lowest price' 
-              : `+₹${priceDiffLowest.toFixed(2)} higher than lowest competitor`}
+              ? 'You match or beat the Amazon competitor price' 
+              : `+₹${priceDiff.toFixed(2)} higher than Amazon competitor`}
           </span>
         </div>
       </div>
@@ -262,12 +246,8 @@ export const CompetitorsAnalysis = () => {
                     </td>
 
                     <td className="py-3.5 px-3">
-                      <span className={`px-2 py-0.5 rounded font-semibold text-[10px] ${
-                        comp.marketplace === 'Amazon' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30' :
-                        comp.marketplace === 'Flipkart' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/30' :
-                        'bg-pink-500/10 text-pink-400 border border-pink-500/30'
-                      }`}>
-                        {comp.marketplace}
+                      <span className="px-2 py-0.5 rounded font-semibold text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                        Amazon
                       </span>
                     </td>
 

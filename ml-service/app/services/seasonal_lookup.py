@@ -100,10 +100,7 @@ class SeasonalTrendStore:
         month: Optional[int] = None,
     ) -> dict:
         cat_lower = (category or "General").strip().lower()
-        mkt_lower = (marketplace or "Amazon").strip().lower()
-        # Seasonal DB is Amazon-centric; fall back to Amazon if marketplace is Flipkart/Meesho
-        if mkt_lower not in {"amazon"}:
-            mkt_lower = "amazon"
+        mkt_lower = "amazon"
 
         resolved_brand = (brand or "").strip()
         if not resolved_brand and product_name:

@@ -18,7 +18,7 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 25,
     rating: 4.5,
     reviewCount: 428,
-    marketplaces: ["Amazon", "Flipkart"],
+    marketplaces: ["Amazon"],
     salesLast30Days: 142,
     historicalTrend: [
       { day: "Day 1", sales: 4, price: 3999, competitorAvg: 3750 },
@@ -48,8 +48,8 @@ const SEED_PRODUCTS = [
     },
     competitorsList: [
       { name: "ApexTech Store", marketplace: "Amazon", price: 3599, rating: 4.3, stockStatus: "In Stock", delivery: "Prime (Next Day)", reviews: 1240 },
-      { name: "ProVision Direct", marketplace: "Flipkart", price: 4199, rating: 4.6, stockStatus: "Low Stock (4 left)", delivery: "2-3 Days", reviews: 810 },
-      { name: "GadgetWorld Hub", marketplace: "Meesho", price: 3349, rating: 3.9, stockStatus: "In Stock", delivery: "4-5 Days", reviews: 312 },
+      { name: "ProVision Direct", marketplace: "Amazon", price: 4199, rating: 4.6, stockStatus: "Low Stock (4 left)", delivery: "2-3 Days", reviews: 810 },
+      { name: "GadgetWorld Hub", marketplace: "Amazon", price: 3349, rating: 3.9, stockStatus: "In Stock", delivery: "4-5 Days", reviews: 312 },
     ]
   },
   {
@@ -62,7 +62,7 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 30,
     rating: 4.7,
     reviewCount: 890,
-    marketplaces: ["Amazon", "Meesho"],
+    marketplaces: ["Amazon"],
     salesLast30Days: 285,
     historicalTrend: [
       { day: "Day 1", sales: 8, price: 1599, competitorAvg: 1680 },
@@ -86,13 +86,13 @@ const SEED_PRODUCTS = [
         { feature: "Competitors are charging more", impact: +8.2, type: "positive", explanation: "Main competitors on Amazon charge ₹200 to ₹250 more than you" },
         { feature: "Top-rated in this category (4.7★)", impact: +7.5, type: "positive", explanation: "You have the highest rating in this product category" },
         { feature: "Plenty of stock in warehouse", impact: +3.0, type: "positive", explanation: "120 units in stock means no danger of running out soon" },
-        { feature: "Cheaper budget options exist", impact: -2.1, type: "negative", explanation: "Basic alternatives on Meesho keep the fair price under ₹1,800" }
+        { feature: "Cheaper budget options exist", impact: -2.1, type: "negative", explanation: "Budget alternatives on Amazon keep the fair price under ₹1,800" }
       ]
     },
     competitorsList: [
       { name: "FitLife Official", marketplace: "Amazon", price: 1799, rating: 4.4, stockStatus: "In Stock", delivery: "Prime (Next Day)", reviews: 2100 },
       { name: "ActiveGear Direct", marketplace: "Amazon", price: 1849, rating: 4.5, stockStatus: "In Stock", delivery: "Prime (Next Day)", reviews: 1450 },
-      { name: "Zenith Fitness", marketplace: "Meesho", price: 1399, rating: 4.1, stockStatus: "In Stock", delivery: "3-4 Days", reviews: 620 },
+      { name: "Zenith Fitness", marketplace: "Amazon", price: 1399, rating: 4.1, stockStatus: "In Stock", delivery: "3-4 Days", reviews: 620 },
     ]
   },
   {
@@ -105,7 +105,7 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 20,
     rating: 4.2,
     reviewCount: 164,
-    marketplaces: ["Flipkart", "Amazon"],
+    marketplaces: ["Amazon"],
     salesLast30Days: 78,
     historicalTrend: [
       { day: "Day 1", sales: 3, price: 2249, competitorAvg: 2050 },
@@ -132,7 +132,7 @@ const SEED_PRODUCTS = [
       ]
     },
     competitorsList: [
-      { name: "SipCraft Essentials", marketplace: "Flipkart", price: 1999, rating: 4.4, stockStatus: "In Stock", delivery: "Standard (2 Days)", reviews: 940 },
+      { name: "SipCraft Essentials", marketplace: "Amazon", price: 1999, rating: 4.4, stockStatus: "In Stock", delivery: "Standard (2 Days)", reviews: 940 },
       { name: "HydroSteel Co.", marketplace: "Amazon", price: 2149, rating: 4.3, stockStatus: "In Stock", delivery: "Prime (Next Day)", reviews: 680 },
     ]
   },
@@ -146,7 +146,7 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 15,
     rating: 4.6,
     reviewCount: 520,
-    marketplaces: ["Meesho", "Flipkart", "Amazon"],
+    marketplaces: ["Amazon"],
     salesLast30Days: 210,
     historicalTrend: [
       { day: "Day 1", sales: 8, price: 1499, competitorAvg: 1400 },
@@ -173,9 +173,9 @@ const SEED_PRODUCTS = [
       ]
     },
     competitorsList: [
-      { name: "GlowDerm Labs", marketplace: "Flipkart", price: 1449, rating: 4.5, stockStatus: "In Stock", delivery: "Standard (2 Days)", reviews: 1820 },
+      { name: "GlowDerm Labs", marketplace: "Amazon", price: 1449, rating: 4.5, stockStatus: "In Stock", delivery: "Standard (2 Days)", reviews: 1820 },
       { name: "PureBotanica", marketplace: "Amazon", price: 1599, rating: 4.6, stockStatus: "In Stock", delivery: "Prime (Next Day)", reviews: 3100 },
-      { name: "DermaBliss", marketplace: "Meesho", price: 1199, rating: 4.0, stockStatus: "In Stock", delivery: "3-5 Days", reviews: 490 },
+      { name: "DermaBliss", marketplace: "Amazon", price: 1199, rating: 4.0, stockStatus: "In Stock", delivery: "3-5 Days", reviews: 490 },
     ]
   },
   {
@@ -188,7 +188,7 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 20,
     rating: 4.4,
     reviewCount: 310,
-    marketplaces: ["Amazon", "Flipkart"],
+    marketplaces: ["Amazon"],
     salesLast30Days: 160,
     historicalTrend: [
       { day: "Day 1", sales: 5, price: 1199, competitorAvg: 1180 },
@@ -216,7 +216,7 @@ const SEED_PRODUCTS = [
     },
     competitorsList: [
       { name: "StrideElite Apparel", marketplace: "Amazon", price: 1099, rating: 4.3, stockStatus: "In Stock", delivery: "Prime (Next Day)", reviews: 880 },
-      { name: "AirWeave Sports", marketplace: "Flipkart", price: 1249, rating: 4.5, stockStatus: "In Stock", delivery: "Standard (2 Days)", reviews: 420 },
+      { name: "AirWeave Sports", marketplace: "Amazon", price: 1249, rating: 4.5, stockStatus: "In Stock", delivery: "Standard (2 Days)", reviews: 420 },
     ]
   }
 ];
@@ -241,7 +241,7 @@ async function seedDatabase() {
       email: "seller@sellersync.ai",
       password: "password123",
       storeName: "Apex Seller Studio",
-      connectedMarketplaces: ["Amazon", "Flipkart", "Meesho"]
+      connectedMarketplaces: ["Amazon"]
     });
     console.log(`[Seed] Created demo user: ${user.email}`);
 

@@ -2,6 +2,7 @@ import { Product } from '../models/Product.js';
 import { Competitor } from '../models/Competitor.js';
 import { PredictionHistory } from '../models/PredictionHistory.js';
 import { runDemandAndPricingEngine, runPriceSimulation } from '../services/mlServiceClient.js';
+import { syncMarketplaceCompetitors } from '../services/marketDataService.js';
 
 export const runForecast = async (req, res) => {
   try {
@@ -11,6 +12,13 @@ export const runForecast = async (req, res) => {
 
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
+    }
+
+    if (req.query.live === 'true' || req.body?.syncCompetitors === true) {
+      await syncMarketplaceCompetitors(product._id, product, {
+        apiKey: req.headers['x-serpapi-key'] || null,
+        domain: req.query.domain || 'amazon.in'
+      });
     }
 
     const competitors = await Competitor.find({ productId: product._id });

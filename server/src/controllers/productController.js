@@ -1,7 +1,9 @@
+import mongoose from 'mongoose';
 import { Product } from '../models/Product.js';
 import { Competitor } from '../models/Competitor.js';
 import { PredictionHistory } from '../models/PredictionHistory.js';
 import { runDemandAndPricingEngine } from '../services/mlServiceClient.js';
+import { syncMarketplaceCompetitors } from '../services/marketDataService.js';
 
 const formatCompetitor = (c) => ({
   id: c._id.toString(),
@@ -112,7 +114,7 @@ export const getProductById = async (req, res) => {
 
 export const createProduct = async (req, res) => {
   try {
-    const { name, brand, sku, category, costPrice, currentPrice, stock, lowStockThreshold, rating, reviewCount, salesLast30Days, marketplaces } = req.body;
+    const { name, brand, sku, category, costPrice, currentPrice, stock, lowStockThreshold, rating, reviewCount, salesLast30Days, amazonCompetitor } = req.body;
     const userId = req.user ? req.user._id : null;
 
     if (!name || !name.trim()) {
@@ -137,14 +139,18 @@ export const createProduct = async (req, res) => {
       return res.status(409).json({ message: `A product with code "${generatedSku}" already exists in your inventory` });
     }
 
-    const dummyProduct = {
-      _id: new (await import('mongoose')).default.Types.ObjectId(),
+    const productId = new mongoose.Types.ObjectId();
+    const customApiKey = req.headers['x-serpapi-key'] || req.body.apiKey || null;
+    const amazonDomain = req.body.amazonDomain || 'amazon.in';
+
+    const draftProduct = {
+      _id: productId,
       userId,
       sku: generatedSku,
       name: name.trim(),
       brand: brand?.trim() || '',
       category: category || 'General',
-      marketplaces: Array.isArray(marketplaces) && marketplaces.length > 0 ? marketplaces : ['Amazon', 'Flipkart'],
+      marketplaces: ['Amazon'],
       currentPrice: parsedPrice,
       costPrice: parsedCost,
       stock: parsedStock,
@@ -154,9 +160,17 @@ export const createProduct = async (req, res) => {
       salesLast30Days: parsedSales30d
     };
 
-    const initialForecast = await runDemandAndPricingEngine(dummyProduct, [], userId);
+    // Fetch real-time Amazon competitor price (exact selected Amazon product if chosen, else live Amazon search)
+    const syncedCompetitors = await syncMarketplaceCompetitors(productId, draftProduct, {
+      apiKey: customApiKey,
+      domain: amazonDomain,
+      selectedAmazonCompetitor: amazonCompetitor || null
+    });
+
+    const initialForecast = await runDemandAndPricingEngine(draftProduct, syncedCompetitors, userId);
 
     const product = await Product.create({
+      _id: productId,
       userId,
       sku: generatedSku,
       name: name.trim(),
@@ -168,38 +182,11 @@ export const createProduct = async (req, res) => {
       lowStockThreshold: parsedThreshold,
       rating: parseFloat(rating) || 4.5,
       reviewCount: parseInt(reviewCount, 10) || 0,
-      marketplaces: Array.isArray(marketplaces) && marketplaces.length > 0 ? marketplaces : ['Amazon', 'Flipkart'],
+      marketplaces: ['Amazon'],
       salesLast30Days: parsedSales30d,
       forecast: initialForecast,
       historicalTrend: []
     });
-
-    await Competitor.insertMany([
-      {
-        userId,
-        productId: product._id,
-        sku: product.sku,
-        name: "Prime Market Co.",
-        marketplace: "Amazon",
-        price: +(parsedPrice * 0.96).toFixed(2),
-        rating: 4.3,
-        reviews: 450,
-        stockStatus: "In Stock",
-        delivery: "Prime (Next Day)"
-      },
-      {
-        userId,
-        productId: product._id,
-        sku: product.sku,
-        name: "Direct Deals Online",
-        marketplace: "Flipkart",
-        price: +(parsedPrice * 1.03).toFixed(2),
-        rating: 4.1,
-        reviews: 180,
-        stockStatus: "In Stock",
-        delivery: "2-3 Days"
-      }
-    ]);
 
     const competitors = await Competitor.find({ productId: product._id }).lean();
 
@@ -227,7 +214,8 @@ export const updateProduct = async (req, res) => {
       rating,
       reviewCount,
       marketplaces,
-      salesLast30Days
+      salesLast30Days,
+      amazonCompetitor
     } = req.body;
     const userId = req.user ? req.user._id : null;
     const product = await Product.findOne({ _id: req.params.id, userId });
@@ -248,6 +236,7 @@ export const updateProduct = async (req, res) => {
     }
 
     let shouldRecalcForecast = false;
+    let shouldRefreshAmazonCompetitors = false;
 
     if (currentPrice !== undefined) {
       const parsedPrice = parseFloat(currentPrice);
@@ -269,7 +258,11 @@ export const updateProduct = async (req, res) => {
       product.stock = Math.max(0, parseInt(stock, 10) || 0);
       shouldRecalcForecast = true;
     }
-    if (name !== undefined && name.trim()) product.name = name.trim();
+    if (name !== undefined && name.trim() && name.trim() !== product.name) {
+      product.name = name.trim();
+      shouldRefreshAmazonCompetitors = true;
+      shouldRecalcForecast = true;
+    }
     if (brand !== undefined) {
       product.brand = String(brand).trim();
       shouldRecalcForecast = true;
@@ -289,15 +282,31 @@ export const updateProduct = async (req, res) => {
     if (reviewCount !== undefined) {
       product.reviewCount = Math.max(0, parseInt(reviewCount, 10) || 0);
     }
-    if (Array.isArray(marketplaces) && marketplaces.length > 0) {
-      product.marketplaces = marketplaces;
-    }
+    product.marketplaces = ['Amazon'];
     if (salesLast30Days !== undefined) {
       product.salesLast30Days = Math.max(0, parseInt(salesLast30Days, 10) || 0);
       shouldRecalcForecast = true;
     }
 
-    const competitors = await Competitor.find({ productId: product._id }).lean();
+    const customApiKey = req.headers['x-serpapi-key'] || req.body.apiKey || null;
+    const amazonDomain = req.body.amazonDomain || 'amazon.in';
+
+    let competitors;
+    if (amazonCompetitor && Number(amazonCompetitor.price) > 0) {
+      await syncMarketplaceCompetitors(product._id, product, {
+        apiKey: customApiKey,
+        domain: amazonDomain,
+        selectedAmazonCompetitor: amazonCompetitor
+      });
+      shouldRecalcForecast = true;
+    } else if (shouldRefreshAmazonCompetitors) {
+      await syncMarketplaceCompetitors(product._id, product, {
+        apiKey: customApiKey,
+        domain: amazonDomain
+      });
+    }
+
+    competitors = await Competitor.find({ productId: product._id }).lean();
 
     if (shouldRecalcForecast) {
       product.forecast = await runDemandAndPricingEngine(product, competitors, userId);
@@ -456,10 +465,15 @@ export const bulkImportProducts = async (req, res) => {
         await product.save();
       } else {
         // Create new
-        const dummyProduct = {
-          _id: new (await import('mongoose')).default.Types.ObjectId(),
+        const productId = new mongoose.Types.ObjectId();
+        const customApiKey = req.headers['x-serpapi-key'] || null;
+        const draftProduct = {
+          _id: productId,
           userId,
           sku,
+          name: item.name || 'Imported Product',
+          category: item.category || 'General',
+          marketplaces: ['Amazon'],
           currentPrice: price,
           costPrice: cost,
           stock,
@@ -469,9 +483,14 @@ export const bulkImportProducts = async (req, res) => {
           salesLast30Days: 0
         };
 
-        const forecast = await runDemandAndPricingEngine(dummyProduct, [], userId);
+        const syncedComps = await syncMarketplaceCompetitors(productId, draftProduct, {
+          apiKey: customApiKey,
+          domain: 'amazon.in'
+        });
+        const forecast = await runDemandAndPricingEngine(draftProduct, syncedComps, userId);
 
         product = await Product.create({
+          _id: productId,
           userId,
           sku,
           name: item.name || 'Imported Product',
@@ -486,34 +505,6 @@ export const bulkImportProducts = async (req, res) => {
           forecast,
           historicalTrend: []
         });
-
-        // Seed initial competitors
-        await Competitor.insertMany([
-          {
-            userId,
-            productId: product._id,
-            sku: product.sku,
-            name: "Apex Prime Direct",
-            marketplace: "Amazon",
-            price: +(price * 0.97).toFixed(2),
-            rating: 4.3,
-            reviews: 320,
-            stockStatus: "In Stock",
-            delivery: "Prime (Next Day)"
-          },
-          {
-            userId,
-            productId: product._id,
-            sku: product.sku,
-            name: "BestValue Store",
-            marketplace: "Flipkart",
-            price: +(price * 1.04).toFixed(2),
-            rating: 4.1,
-            reviews: 150,
-            stockStatus: "In Stock",
-            delivery: "2-3 Days"
-          }
-        ]);
       }
 
       createdList.push(product);
@@ -540,21 +531,21 @@ export const exportProductsCSV = async (req, res) => {
       : [];
     const compMap = groupCompetitorsByProductId(allCompetitors);
 
-    let csv = "Product Code (SKU),Product Name,Category,Buying Cost (₹),Current Selling Price (₹),Profit Margin (%),Stock Count,Low Stock Limit,Lowest Competitor Price (₹),Lowest Competitor,Suggested Price (₹),30-Day Forecast Sales,Stock Status\n";
+    let csv = "Product Code (SKU),Product Name,Category,Buying Cost (₹),Current Selling Price (₹),Profit Margin (%),Stock Count,Low Stock Limit,Competitor Price (₹),Competitor,Suggested Price (₹),30-Day Forecast Sales,Stock Status\n";
 
     for (const p of products) {
       const competitors = compMap.get(p._id.toString()) || [];
-      const compPrices = competitors.length > 0 ? competitors.map(c => c.price) : [p.currentPrice];
-      const minComp = Math.min(...compPrices);
-      const lowestCompName = competitors.find(c => c.price === minComp)?.name || "N/A";
+      const comp = competitors[0];
+      const compPrice = comp?.price ?? p.currentPrice;
+      const compName = comp?.name || "N/A";
       const marginPct = p.currentPrice > 0 ? (((p.currentPrice - p.costPrice) / p.currentPrice) * 100).toFixed(0) : '0';
       const stockStatus = p.stock === 0 ? "Out of Stock" : p.stock <= p.lowStockThreshold ? "Low Stock" : "Optimal";
 
       // Escape quotes and commas in product name
       const safeName = `"${p.name.replace(/"/g, '""')}"`;
-      const safeComp = `"${lowestCompName.replace(/"/g, '""')}"`;
+      const safeComp = `"${compName.replace(/"/g, '""')}"`;
 
-      csv += `${p.sku},${safeName},${p.category},${p.costPrice.toFixed(2)},${p.currentPrice.toFixed(2)},${marginPct}%,${p.stock},${p.lowStockThreshold},${minComp.toFixed(2)},${safeComp},${p.forecast.recommendedPrice.toFixed(2)},${p.forecast.predictedDemand30d},${stockStatus}\n`;
+      csv += `${p.sku},${safeName},${p.category},${p.costPrice.toFixed(2)},${p.currentPrice.toFixed(2)},${marginPct}%,${p.stock},${p.lowStockThreshold},${compPrice.toFixed(2)},${safeComp},${p.forecast.recommendedPrice.toFixed(2)},${p.forecast.predictedDemand30d},${stockStatus}\n`;
     }
 
     res.setHeader('Content-Type', 'text/csv');

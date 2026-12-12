@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
 import { 
@@ -20,7 +20,9 @@ import {
   Pencil,
   ArrowUpDown,
   IndianRupee,
-  TrendingUp
+  TrendingUp,
+  Star,
+  Key
 } from 'lucide-react';
 
 const SAMPLE_CSV_TEMPLATE = `Product Code,Product Name,Category,Buying Cost,Current Selling Price,Stock Count,Low Stock Limit
@@ -37,19 +39,31 @@ const EMPTY_FORM = {
   stock: '',
   lowStockThreshold: '20',
   salesLast30Days: '0',
-  marketplaces: ['Amazon', 'Flipkart']
+  rating: '4.5',
+  reviewCount: '0',
+  marketplaces: ['Amazon']
 };
 
 const CATEGORIES = [
   'Electronics',
-  'Fitness & Sports',
+  'Smartphones & Accessories',
+  'Computers & Accessories',
+  'Home Appliances',
   'Home & Kitchen',
   'Beauty & Personal Care',
   'Apparel & Fashion',
+  'Fitness & Sports',
+  'Health & Supplements',
+  'Grocery & Gourmet',
+  'Baby Care',
+  'Toys & Games',
+  'Books & Stationery',
+  'Luggage & Travel',
+  'Watches & Eyewear',
+  'Automotive & Tools',
+  'Pet Supplies',
   'General'
 ];
-
-const MARKETPLACES = ['Amazon', 'Flipkart', 'Meesho'];
 
 const getProductId = (p) => p?.id || p?._id;
 
@@ -79,6 +93,59 @@ export const Inventory = () => {
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState(null);
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
+
+  // Real-time Amazon product suggestion state
+  const [amazonSuggestions, setAmazonSuggestions] = useState([]);
+  const [isSuggestingAmazon, setIsSuggestingAmazon] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [suggestionMode, setSuggestionMode] = useState('');
+  const [selectedAmazonPreview, setSelectedAmazonPreview] = useState(null);
+  const skipNextSuggestRef = useRef(false);
+  const [serpKeyInput, setSerpKeyInput] = useState(() => localStorage.getItem('sellersync_serpapi_key') || '');
+  const [showKeyInput, setShowKeyInput] = useState(false);
+
+  useEffect(() => {
+    if (!isModalOpen) {
+      setAmazonSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+    if (skipNextSuggestRef.current) {
+      skipNextSuggestRef.current = false;
+      return;
+    }
+    const q = (formData.name || '').trim();
+    if (q.length < 2) {
+      setAmazonSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    let isCancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        setIsSuggestingAmazon(true);
+        const res = await api.suggestAmazon(q, 'amazon.in', serpKeyInput.trim() || null);
+        if (!isCancelled && res) {
+          setAmazonSuggestions(res.suggestions || []);
+          setSuggestionMode(res.mode || 'demo');
+          setShowSuggestions((res.suggestions || []).length > 0);
+        }
+      } catch (err) {
+        if (!isCancelled) {
+          setAmazonSuggestions([]);
+          setShowSuggestions(false);
+        }
+      } finally {
+        if (!isCancelled) setIsSuggestingAmazon(false);
+      }
+    }, 280);
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
+  }, [formData.name, isModalOpen, serpKeyInput]);
 
   // Delete confirmation modal state
   const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'single', product } | { type: 'bulk', ids }
@@ -196,11 +263,15 @@ export const Inventory = () => {
   const openAddModal = () => {
     setEditingProductId(null);
     setFormData(EMPTY_FORM);
+    setSelectedAmazonPreview(null);
+    setAmazonSuggestions([]);
+    setShowSuggestions(false);
     setFormError(null);
     setIsModalOpen(true);
   };
 
   const openEditModal = (product) => {
+    skipNextSuggestRef.current = true;
     setEditingProductId(getProductId(product));
     setFormData({
       name: product.name || '',
@@ -211,25 +282,49 @@ export const Inventory = () => {
       stock: String(product.stock ?? 0),
       lowStockThreshold: String(product.lowStockThreshold ?? 20),
       salesLast30Days: String(product.salesLast30Days ?? 0),
-      marketplaces: Array.isArray(product.marketplaces) && product.marketplaces.length > 0
-        ? product.marketplaces
-        : ['Amazon', 'Flipkart']
+      rating: String(product.rating ?? 4.5),
+      reviewCount: String(product.reviewCount ?? 0),
+      marketplaces: ['Amazon']
     });
+    setSelectedAmazonPreview(null);
+    setAmazonSuggestions([]);
+    setShowSuggestions(false);
     setFormError(null);
     setIsModalOpen(true);
   };
 
-  const toggleMarketplace = (mp) => {
-    setFormData(prev => {
-      const exists = prev.marketplaces.includes(mp);
-      if (exists && prev.marketplaces.length === 1) return prev;
-      return {
-        ...prev,
-        marketplaces: exists
-          ? prev.marketplaces.filter(m => m !== mp)
-          : [...prev.marketplaces, mp]
-      };
-    });
+  const handleSelectAmazonSuggestion = (item) => {
+    skipNextSuggestRef.current = true;
+    setShowSuggestions(false);
+    setSelectedAmazonPreview(item);
+    setFormData(prev => ({
+      ...prev,
+      name: item.title || prev.name,
+      sku: prev.sku.trim() ? prev.sku : (item.asin || prev.sku),
+      category: CATEGORIES.includes(item.categoryHint) ? item.categoryHint : prev.category,
+      currentPrice: prev.currentPrice ? prev.currentPrice : (item.price > 0 ? String(item.price) : prev.currentPrice),
+      rating: item.rating ? String(item.rating) : prev.rating,
+      reviewCount: item.reviews !== undefined ? String(item.reviews) : prev.reviewCount,
+      amazonCompetitor: item.price > 0 ? {
+        name: item.title,
+        price: Number(item.price),
+        rating: item.rating,
+        reviews: item.reviews,
+        stockStatus: item.stockStatus || 'In Stock',
+        delivery: item.delivery || 'Prime Delivery',
+        asin: item.asin
+      } : null
+    }));
+  };
+
+  const handleSaveSerpKey = () => {
+    const clean = serpKeyInput.trim();
+    if (clean) {
+      localStorage.setItem('sellersync_serpapi_key', clean);
+    } else {
+      localStorage.removeItem('sellersync_serpapi_key');
+    }
+    setShowKeyInput(false);
   };
 
   const handleFormSubmit = async (e) => {
@@ -261,7 +356,9 @@ export const Inventory = () => {
         currentPrice: price,
         stock: formData.stock !== '' ? Math.max(0, parseInt(formData.stock, 10) || 0) : 0,
         lowStockThreshold: formData.lowStockThreshold !== '' ? Math.max(0, parseInt(formData.lowStockThreshold, 10) || 0) : 20,
-        salesLast30Days: formData.salesLast30Days !== '' ? Math.max(0, parseInt(formData.salesLast30Days, 10) || 0) : 0
+        salesLast30Days: formData.salesLast30Days !== '' ? Math.max(0, parseInt(formData.salesLast30Days, 10) || 0) : 0,
+        rating: formData.rating !== '' ? Math.min(5, Math.max(1, parseFloat(formData.rating) || 4.5)) : 4.5,
+        reviewCount: formData.reviewCount !== '' ? Math.max(0, parseInt(formData.reviewCount, 10) || 0) : 0
       };
 
       if (editingProductId) {
@@ -844,16 +941,127 @@ export const Inventory = () => {
             )}
 
             <form onSubmit={handleFormSubmit} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Product Title / Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Wireless Bluetooth Over-Ear Headphones"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
-                />
+              <div className="relative">
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-slate-300 font-medium">
+                    Exact Amazon Product Title / Name *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyInput(prev => !prev)}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-colors ${
+                      serpKeyInput.trim()
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-amber-500/40'
+                    }`}
+                    title="Configure SerpApi key for live Amazon listings"
+                  >
+                    <Key className="w-2.5 h-2.5 text-amber-400" />
+                    <span>{serpKeyInput.trim() ? 'Live Amazon Active' : 'Connect Live Key'}</span>
+                  </button>
+                </div>
+
+                {showKeyInput && (
+                  <div className="mb-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={serpKeyInput}
+                      onChange={(e) => setSerpKeyInput(e.target.value)}
+                      placeholder="Paste SerpApi key for live Amazon stream..."
+                      className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveSerpKey}
+                      className="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-[11px] font-semibold"
+                    >
+                      Save
+                    </button>
+                  </div>
+                )}
+
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Type product name to get Amazon suggestions (e.g. Sony WH-1000XM5)..."
+                    value={formData.name}
+                    onFocus={() => {
+                      if (amazonSuggestions.length > 0) setShowSuggestions(true);
+                    }}
+                    onChange={(e) => {
+                      setSelectedAmazonPreview(null);
+                      setFormData({ ...formData, name: e.target.value });
+                    }}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-8 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
+                  />
+                  {isSuggestingAmazon && (
+                    <Loader2 className="w-3.5 h-3.5 text-brand-400 animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
+
+                {/* Real-Time Amazon Product Suggestions Dropdown */}
+                {showSuggestions && amazonSuggestions.length > 0 && (
+                  <div className="absolute z-30 left-0 right-0 mt-1.5 rounded-xl bg-slate-950 border border-slate-700 shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
+                    <div className="px-3 py-1.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-[10px]">
+                      <span className="font-semibold text-amber-400 uppercase tracking-wider">
+                        Amazon Product Suggestions
+                      </span>
+                      <span className="text-slate-400">
+                        {suggestionMode === 'live' ? '● Live Amazon' : '⚡ Amazon Catalog'}
+                      </span>
+                    </div>
+                    {amazonSuggestions.map((item, idx) => (
+                      <button
+                        type="button"
+                        key={`${item.asin || 'amz'}-${idx}`}
+                        onClick={() => handleSelectAmazonSuggestion(item)}
+                        className="w-full text-left px-3 py-2.5 hover:bg-slate-900 border-b border-slate-800/60 last:border-b-0 flex items-center gap-3 transition-colors"
+                      >
+                        <img
+                          src={item.thumbnail}
+                          alt={item.title}
+                          className="w-9 h-9 rounded-lg object-contain bg-slate-900 border border-slate-800 shrink-0"
+                          onError={(e) => {
+                            e.target.style.display = 'none';
+                          }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-semibold text-slate-100 line-clamp-1">
+                            {item.title}
+                          </div>
+                          <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
+                            <span className="text-emerald-400 font-bold">
+                              {item.priceRaw || (item.price ? `₹${item.price}` : 'Amazon')}
+                            </span>
+                            <span>•</span>
+                            <span className="inline-flex items-center gap-0.5 text-amber-400">
+                              <Star className="w-2.5 h-2.5 fill-amber-400" />
+                              {item.rating}
+                            </span>
+                            <span>({Number(item.reviews || 0).toLocaleString('en-IN')})</span>
+                            {item.asin && (
+                              <>
+                                <span>•</span>
+                                <span className="font-mono">{item.asin}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {selectedAmazonPreview && (
+                  <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-300 flex items-center justify-between">
+                    <span>
+                      Amazon Competitor Price set: {selectedAmazonPreview.priceRaw || `₹${selectedAmazonPreview.price}`}
+                    </span>
+                    <span className="font-mono text-[10px] text-emerald-400">{selectedAmazonPreview.asin}</span>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -955,25 +1163,9 @@ export const Inventory = () => {
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1.5">Active Marketplaces</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {MARKETPLACES.map(mp => {
-                    const active = formData.marketplaces.includes(mp);
-                    return (
-                      <button
-                        type="button"
-                        key={mp}
-                        onClick={() => toggleMarketplace(mp)}
-                        className={`py-1.5 rounded-lg border font-semibold transition-all ${
-                          active
-                            ? 'bg-brand-600/20 text-brand-300 border-brand-500/40'
-                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        {mp}
-                      </button>
-                    );
-                  })}
+                <label className="block text-slate-300 font-medium mb-1.5">Marketplace</label>
+                <div className="py-1.5 px-3 rounded-lg border font-semibold bg-brand-600/20 text-brand-300 border-brand-500/40 inline-block">
+                  Amazon
                 </div>
               </div>
 

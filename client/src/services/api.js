@@ -2,9 +2,11 @@ const API_BASE = 'http://localhost:5000/api';
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem('sellersync_token');
+  const serpApiKey = localStorage.getItem('sellersync_serpapi_key');
   return {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {})
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(serpApiKey ? { 'x-serpapi-key': serpApiKey } : {})
   };
 };
 
@@ -169,14 +171,30 @@ export const api = {
     return await res.json();
   },
 
-  // Competitor Sync
-  async syncCompetitors(id) {
-    const res = await fetch(`${API_BASE}/market/sync/${id}`, {
+  // Competitor Sync (Real-time Amazon lookup by product name)
+  async syncCompetitors(id, domain = 'amazon.in') {
+    const params = new URLSearchParams({ domain });
+    const res = await fetch(`${API_BASE}/market/sync/${id}?${params.toString()}`, {
       method: 'POST',
       headers: getAuthHeaders()
     });
     if (!res.ok) throw new Error('Failed to sync competitors');
     return await res.json();
+  },
+
+  // Real-Time Amazon Product Suggestions for Inventory Modal
+  async suggestAmazon(query, domain = 'amazon.in', apiKey = null) {
+    const params = new URLSearchParams({ query, domain });
+    const headers = getAuthHeaders();
+    if (apiKey) {
+      headers['x-serpapi-key'] = apiKey;
+    }
+    const res = await fetch(`${API_BASE}/market/amazon/suggest?${params.toString()}`, {
+      headers
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch Amazon suggestions');
+    return data;
   },
 
   // Real-Time Amazon Search via SerpApi

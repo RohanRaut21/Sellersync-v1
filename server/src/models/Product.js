@@ -7,16 +7,40 @@ const shapDriverSchema = new mongoose.Schema({
   explanation: { type: String, required: true }
 }, { _id: false });
 
+const stage1FeaturesSchema = new mongoose.Schema({
+  ownPrice: { type: Number },
+  priceRatioVsCompetitor: { type: Number },
+  ownStock: { type: Number },
+  lowStockThreshold: { type: Number },
+  ownStockStatus: { type: String },
+  competitorPrice: { type: Number },
+  competitorCount: { type: Number },
+  competitorInStockPct: { type: Number },
+  competitorStockSummary: { type: String },
+  productCategory: { type: String },
+  ownRating: { type: Number },
+  reviewCount: { type: Number },
+  competitorRating: { type: Number },
+  seasonalTrendIndex: { type: Number },
+  matchedBrand: { type: String },
+  brandPopularityTier: { type: String }
+}, { _id: false });
+
 const forecastSchema = new mongoose.Schema({
   predictedDemand7d: { type: Number, default: 0 },
   predictedDemand30d: { type: Number, default: 0 },
   demandChangePercent: { type: String, default: '0%' },
+  demandScore: { type: Number, default: 65 },
+  demandTier: { type: String, default: 'High Demand' },
   recommendedPrice: { type: Number, required: true },
   confidenceScore: { type: Number, default: 90 },
   projectedMargin: { type: String, default: '40%' },
   stockRunwayDays: { type: Number, default: 15 },
   pricingRationale: { type: String, default: '' },
-  shapDrivers: [shapDriverSchema]
+  shapDrivers: [shapDriverSchema],
+  stage1Features: { type: stage1FeaturesSchema, default: undefined },
+  inferenceMs: { type: Number },
+  source: { type: String, default: 'ml_service' }
 }, { _id: false });
 
 const productSchema = new mongoose.Schema(
@@ -79,7 +103,7 @@ const productSchema = new mongoose.Schema(
     },
     marketplaces: {
       type: [String],
-      default: ['Amazon', 'Flipkart']
+      default: ['Amazon']
     },
     salesLast30Days: {
       type: Number,

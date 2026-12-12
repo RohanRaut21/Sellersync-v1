@@ -139,7 +139,7 @@ export const Dashboard = () => {
             Seller Overview & Smart Pricing
           </h1>
           <p className="text-sm text-slate-400 mt-1 max-w-2xl">
-            See your products at a glance, check competitor prices on Amazon, Flipkart, and Meesho, and find the right selling price to earn more.
+            See your products at a glance, check competitor prices on Amazon, and find the right selling price to earn more.
           </p>
         </div>
 
@@ -401,7 +401,7 @@ export const Dashboard = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
             <h2 className="font-bold text-base text-white">Price Comparison with Competitors</h2>
-            <p className="text-xs text-slate-400">See how your price compares with the lowest competitor and the AI suggested price</p>
+            <p className="text-xs text-slate-400">See how your price compares with the Amazon competitor and the AI suggested price</p>
           </div>
           <button
             onClick={() => setActiveTab('competitors')}
@@ -419,7 +419,7 @@ export const Dashboard = () => {
                 <th className="py-3 px-3">Product Name & ID</th>
                 <th className="py-3 px-3">Category</th>
                 <th className="py-3 px-3">Your Price</th>
-                <th className="py-3 px-3">Lowest Competitor Price</th>
+                <th className="py-3 px-3">Competitor Price</th>
                 <th className="py-3 px-3">Suggested Price</th>
                 <th className="py-3 px-3">Stock Status</th>
                 <th className="py-3 px-3 text-right">Action</th>

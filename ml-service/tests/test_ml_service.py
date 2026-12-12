@@ -30,7 +30,7 @@ def test_predict_in_stock_with_brand_inference():
             "month": 12,
             "competitors": [
                 {"name": "ApexTech", "marketplace": "Amazon", "price": 28490.0, "rating": 4.4, "stock_status": "In Stock"},
-                {"name": "GadgetHub", "marketplace": "Flipkart", "price": 30499.0, "rating": 4.2, "stock_status": "Low Stock"},
+                {"name": "GadgetHub", "marketplace": "Amazon", "price": 30499.0, "rating": 4.2, "stock_status": "Low Stock"},
             ],
         }
         res = client.post("/predict", json=payload)
@@ -43,6 +43,16 @@ def test_predict_in_stock_with_brand_inference():
         assert data["predicted_demand_30d"] > 0
         assert data["predicted_demand_7d"] > 0
         assert 72 <= data["confidence_score"] <= 98
+        assert 5 <= data["demand_score"] <= 99
+        assert data["demand_tier"] in ("Surging Demand", "High Demand", "Moderate Demand", "Low Demand")
+        s1 = data["stage1_features"]
+        assert s1["own_price"] == 29990.0
+        assert s1["own_stock_status"] == "In Stock"
+        assert s1["competitor_price"] == 28490.0
+        assert s1["competitor_count"] == 2
+        assert s1["product_category"] == "Electronics"
+        assert s1["matched_brand"] == "Sony"
+        assert s1["seasonal_trend_index"] > 1.2
         assert len(data["shap_drivers"]) >= 2
         for driver in data["shap_drivers"]:
             assert {"feature", "impact", "type", "explanation"} <= set(driver.keys())

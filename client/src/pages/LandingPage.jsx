@@ -88,7 +88,7 @@ export const LandingPage = () => {
 
   const faqs = [
     {
-      q: "Does SellerSync automatically change my prices on Amazon, Flipkart, or Meesho?",
+      q: "Does SellerSync automatically change my prices on Amazon?",
       a: "No. You maintain 100% control over your store listings. SellerSync calculates data-driven price recommendations and alerts you to market shifts. You review the suggestions and apply them with a single click."
     },
     {
@@ -105,7 +105,7 @@ export const LandingPage = () => {
     },
     {
       q: "Which e-commerce platforms are supported?",
-      a: "SellerSync is designed specifically for multi-channel online merchants operating across Amazon, Flipkart, and Meesho."
+      a: "SellerSync is designed specifically for online merchants selling on Amazon."
     }
   ];
 
@@ -206,7 +206,7 @@ export const LandingPage = () => {
           <Reveal variant="fade-down" delay={0}>
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-sm text-slate-300 mb-6 shadow-sm">
               <Sparkles className="w-4 h-4 text-brand-400 animate-pulse" />
-              <span>Built for online sellers on Amazon, Flipkart & Meesho</span>
+              <span>Built for online sellers on Amazon</span>
             </div>
           </Reveal>
 
@@ -276,7 +276,7 @@ export const LandingPage = () => {
                   <span className="ml-2 text-sm font-mono text-slate-400">SellerSync Cockpit • Live Preview</span>
                 </div>
                 <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 font-semibold border border-emerald-500/30">
-                  Connected: Amazon, Flipkart, Meesho
+                  Connected: Amazon Marketplace
                 </span>
               </div>
 
@@ -320,14 +320,14 @@ export const LandingPage = () => {
                     <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900 border border-slate-800/80 hover:border-slate-700 transition-colors">
                       <div>
                         <span className="font-semibold text-slate-200 block">ProVision Direct</span>
-                        <span className="text-xs text-blue-400">Flipkart • 4.6★</span>
+                        <span className="text-xs text-amber-400">Amazon • 4.6★</span>
                       </div>
                       <span className="font-mono font-bold text-white">₹4,199</span>
                     </div>
                     <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900 border border-slate-800/80 hover:border-slate-700 transition-colors">
                       <div>
                         <span className="font-semibold text-slate-200 block">GadgetWorld</span>
-                        <span className="text-xs text-pink-400">Meesho • 3.9★</span>
+                        <span className="text-xs text-amber-400">Amazon • 3.9★</span>
                       </div>
                       <span className="font-mono font-bold text-white">₹3,349</span>
                     </div>
@@ -424,7 +424,7 @@ export const LandingPage = () => {
                   </li>
                   <li className="flex items-start gap-3">
                     <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-2 shrink-0" />
-                    <span><strong>Stockout Ruptures:</strong> Running out of inventory deranks your listing on Amazon & Flipkart, taking weeks to recover.</span>
+                    <span><strong>Stockout Ruptures:</strong> Running out of inventory deranks your listing on Amazon, taking weeks to recover.</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-2 shrink-0" />
@@ -513,7 +513,7 @@ export const LandingPage = () => {
                 </div>
                 <h4 className="font-bold text-lg text-white mb-2">Competitor Tracking</h4>
                 <p className="text-sm text-slate-400 leading-relaxed">
-                  Aggregates real-time price points, ratings, and delivery speeds from Amazon, Flipkart, and Meesho with Buy-Box evaluation.
+                  Aggregates real-time price points, ratings, and delivery speeds from Amazon with Buy-Box evaluation.
                 </p>
               </div>
             </Reveal>
@@ -690,7 +690,7 @@ export const LandingPage = () => {
                 </span>
                 <h4 className="font-bold text-lg text-white mb-2">AI Analyzes Competitors</h4>
                 <p className="text-sm text-slate-400 leading-relaxed">
-                  The system fetches live competitor prices on Amazon/Flipkart/Meesho and runs XGBoost to forecast customer demand.
+                  The system fetches live competitor prices on Amazon and runs XGBoost to forecast customer demand.
                 </p>
               </div>
             </Reveal>
@@ -764,7 +764,7 @@ export const LandingPage = () => {
               Ready to Take Control of Your Marketplace Pricing?
             </h2>
             <p className="mt-4 text-base sm:text-lg text-slate-400 max-w-2xl mx-auto">
-              Experience the dynamic pricing and demand forecasting dashboard with preloaded multi-channel e-commerce data.
+              Experience the dynamic pricing and demand forecasting dashboard with preloaded Amazon e-commerce data.
             </p>
 
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">

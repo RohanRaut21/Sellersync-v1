@@ -3,7 +3,7 @@ import time
 from fastapi import FastAPI, HTTPException
 
 from app.config import DEMAND_MODEL_PATH, METADATA_PATH, SEASONAL_DB_PATH
-from app.schemas import PredictRequest, PredictResponse, SimulateRequest, SimulateResponse
+from app.schemas import PredictRequest, PredictResponse, SimulateRequest, SimulateResponse, Stage1Features
 from app.services.explainer import TreeShapExplainer
 from app.services.feature_engineer import build_feature_vector, extract_market_context
 from app.services.optimizer import DemandAndPriceEngine
@@ -84,7 +84,9 @@ def predict(req: PredictRequest):
         current_price=req.current_price,
         cost_price=req.cost_price,
         stock=req.stock,
+        low_stock_threshold=req.low_stock_threshold,
         sales_last_30d=req.sales_last_30d,
+        category=req.category,
         ctx=ctx,
         has_competitors=len(competitors_dicts) > 0,
         review_count=req.review_count,
@@ -107,17 +109,55 @@ def predict(req: PredictRequest):
         predicted_demand_30d=opt["predicted_demand_30d"],
     )
 
+    own_stock_label = (
+        "Out of Stock"
+        if req.stock <= 0
+        else "Low Stock"
+        if req.stock <= max(1, req.low_stock_threshold)
+        else "In Stock"
+    )
+    comp_in_stock_pct = int(round(ctx["competitor_in_stock_ratio"] * 100))
+    comp_count = len(competitors_dicts)
+    comp_in_stock_count = int(round(ctx["competitor_in_stock_ratio"] * comp_count)) if comp_count > 0 else 0
+    comp_stock_summary = (
+        f"{comp_in_stock_count} of {comp_count} In Stock"
+        if comp_count > 0
+        else "No rivals tracked"
+    )
+
+    stage1_features = Stage1Features(
+        own_price=round(float(req.current_price), 2),
+        price_ratio_vs_competitor=round(float(req.current_price / max(ctx["competitor_min_price"], 1e-6)), 2),
+        own_stock=int(req.stock),
+        low_stock_threshold=int(req.low_stock_threshold),
+        own_stock_status=own_stock_label,
+        competitor_price=round(float(ctx["competitor_min_price"]), 2),
+        competitor_count=comp_count,
+        competitor_in_stock_pct=comp_in_stock_pct,
+        competitor_stock_summary=comp_stock_summary,
+        product_category=req.category or "General",
+        own_rating=round(float(req.rating), 2),
+        review_count=int(req.review_count),
+        competitor_rating=round(float(ctx["avg_comp_rating"]), 2),
+        seasonal_trend_index=seasonal_info["seasonal_trend_index"],
+        matched_brand=seasonal_info["matched_brand"],
+        brand_popularity_tier=seasonal_info["tier"],
+    )
+
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     return PredictResponse(
         predicted_demand_7d=opt["predicted_demand_7d"],
         predicted_demand_30d=opt["predicted_demand_30d"],
         demand_change_percent=opt["demand_change_percent"],
+        demand_score=opt["demand_score"],
+        demand_tier=opt["demand_tier"],
         recommended_price=opt["recommended_price"],
         confidence_score=opt["confidence_score"],
         projected_margin=opt["projected_margin"],
         stock_runway_days=opt["stock_runway_days"],
         pricing_rationale=shap_out["pricing_rationale"],
         shap_drivers=shap_out["shap_drivers"],
+        stage1_features=stage1_features,
         seasonal_trend_index=seasonal_info["seasonal_trend_index"],
         matched_brand=seasonal_info["matched_brand"],
         inference_ms=elapsed_ms,

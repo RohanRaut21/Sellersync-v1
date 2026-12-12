@@ -34,7 +34,7 @@ export const AuthModal = () => {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [storeName, setStoreName] = useState('');
-  const [connectedMarketplaces, setConnectedMarketplaces] = useState(['Amazon', 'Flipkart']);
+  const connectedMarketplaces = ['Amazon'];
 
   if (!isAuthModalOpen) return null;
 
@@ -42,16 +42,6 @@ export const AuthModal = () => {
     setEmail('seller@sellersync.ai');
     setPassword('password123');
     setAuthError(null);
-  };
-
-  const handleMarketplaceToggle = (marketplace) => {
-    if (connectedMarketplaces.includes(marketplace)) {
-      if (connectedMarketplaces.length > 1) {
-        setConnectedMarketplaces(connectedMarketplaces.filter(m => m !== marketplace));
-      }
-    } else {
-      setConnectedMarketplaces([...connectedMarketplaces, marketplace]);
-    }
   };
 
   const handleSubmit = async (e) => {
@@ -100,8 +90,8 @@ export const AuthModal = () => {
           </h2>
           <p className="text-xs text-slate-400 mt-1">
             {authModalMode === 'login' 
-              ? 'Access your inventory health, competitor intelligence, and dynamic pricing.' 
-              : 'Join multi-channel online sellers using AI to maximize profits.'}
+              ? 'Access your Amazon inventory health, competitor intelligence, and dynamic pricing.' 
+              : 'Join Amazon sellers using AI to maximize profits.'}
           </p>
         </div>
 
@@ -165,25 +155,9 @@ export const AuthModal = () => {
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1.5">Connected Marketplaces</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {['Amazon', 'Flipkart', 'Meesho'].map((m) => {
-                    const isSelected = connectedMarketplaces.includes(m);
-                    return (
-                      <button
-                        type="button"
-                        key={m}
-                        onClick={() => handleMarketplaceToggle(m)}
-                        className={`py-2 px-2 rounded-xl text-[11px] font-semibold border transition-all ${
-                          isSelected 
-                            ? 'bg-brand-600/20 text-brand-300 border-brand-500/40' 
-                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        {m}
-                      </button>
-                    );
-                  })}
+                <label className="block text-slate-300 font-medium mb-1.5">Marketplace</label>
+                <div className="py-2 px-3 rounded-xl text-[11px] font-semibold border bg-brand-600/20 text-brand-300 border-brand-500/40 inline-flex items-center gap-1.5">
+                  <span>Amazon</span>
                 </div>
               </div>
             </>

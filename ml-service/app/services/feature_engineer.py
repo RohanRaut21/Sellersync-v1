@@ -35,11 +35,14 @@ CATEGORY_TO_CODE: Dict[str, int] = {cat.lower(): idx for idx, cat in enumerate(C
 # 7. seasonal_trend_index
 FEATURE_NAMES: List[str] = [
     "own_price",
+    "log_own_price",
     "price_ratio_vs_min",
     "price_ratio_vs_avg",
     "own_stock_status_code",
     "competitor_min_price",
     "competitor_avg_price",
+    "log_comp_min_price",
+    "log_comp_avg_price",
     "competitor_in_stock_ratio",
     "min_comp_in_stock",
     "category_code",
@@ -50,15 +53,18 @@ FEATURE_NAMES: List[str] = [
 ]
 
 # Monotone constraints enforce economic rationality in Stage 1 XGBoost:
-# higher own_price / price_ratio -> lower or equal demand (-1)
-# higher rating_vs_comp_avg / log_review_count / seasonal_trend_index -> higher or equal demand (+1)
+# higher own_price / log_own_price / price_ratio -> lower or equal demand (-1)
+# higher rating / reviews / seasonal_trend_index -> higher or equal demand (+1)
 MONOTONE_CONSTRAINTS: Tuple[int, ...] = (
     -1,  # own_price
+    -1,  # log_own_price
     -1,  # price_ratio_vs_min
     -1,  # price_ratio_vs_avg
     0,   # own_stock_status_code
     0,   # competitor_min_price
     0,   # competitor_avg_price
+    0,   # log_comp_min_price
+    0,   # log_comp_avg_price
     0,   # competitor_in_stock_ratio
     0,   # min_comp_in_stock
     0,   # category_code
@@ -133,6 +139,8 @@ def extract_market_context(
         "competitor_min_price": min_comp_price,
         "competitor_avg_price": avg_comp_price,
         "competitor_max_price": max_comp_price,
+        "log_comp_min_price": float(math.log1p(min_comp_price)),
+        "log_comp_avg_price": float(math.log1p(avg_comp_price)),
         "competitor_in_stock_ratio": comp_in_stock_ratio,
         "min_comp_in_stock": min_comp_in_stock,
         "category_code": float(encode_category(category)),
@@ -147,14 +155,18 @@ def extract_market_context(
 def build_feature_vector(candidate_price: float, ctx: dict) -> np.ndarray:
     min_comp = max(ctx["competitor_min_price"], 1e-6)
     avg_comp = max(ctx["competitor_avg_price"], 1e-6)
+    p = float(candidate_price)
     return np.array(
         [
-            float(candidate_price),
-            float(candidate_price) / min_comp,
-            float(candidate_price) / avg_comp,
+            p,
+            math.log1p(max(0.0, p)),
+            p / min_comp,
+            p / avg_comp,
             ctx["own_stock_status_code"],
             ctx["competitor_min_price"],
             ctx["competitor_avg_price"],
+            ctx["log_comp_min_price"],
+            ctx["log_comp_avg_price"],
             ctx["competitor_in_stock_ratio"],
             ctx["min_comp_in_stock"],
             ctx["category_code"],
@@ -175,16 +187,19 @@ def build_candidate_grid_matrix(candidate_prices: np.ndarray, ctx: dict) -> np.n
 
     X = np.empty((n, len(FEATURE_NAMES)), dtype=np.float32)
     X[:, 0] = candidate_prices
-    X[:, 1] = candidate_prices / min_comp
-    X[:, 2] = candidate_prices / avg_comp
-    X[:, 3] = ctx["own_stock_status_code"]
-    X[:, 4] = ctx["competitor_min_price"]
-    X[:, 5] = ctx["competitor_avg_price"]
-    X[:, 6] = ctx["competitor_in_stock_ratio"]
-    X[:, 7] = ctx["min_comp_in_stock"]
-    X[:, 8] = ctx["category_code"]
-    X[:, 9] = ctx["own_rating"]
-    X[:, 10] = ctx["log_review_count"]
-    X[:, 11] = ctx["rating_vs_comp_avg"]
-    X[:, 12] = ctx["seasonal_trend_index"]
+    X[:, 1] = np.log1p(np.maximum(0.0, candidate_prices))
+    X[:, 2] = candidate_prices / min_comp
+    X[:, 3] = candidate_prices / avg_comp
+    X[:, 4] = ctx["own_stock_status_code"]
+    X[:, 5] = ctx["competitor_min_price"]
+    X[:, 6] = ctx["competitor_avg_price"]
+    X[:, 7] = ctx["log_comp_min_price"]
+    X[:, 8] = ctx["log_comp_avg_price"]
+    X[:, 9] = ctx["competitor_in_stock_ratio"]
+    X[:, 10] = ctx["min_comp_in_stock"]
+    X[:, 11] = ctx["category_code"]
+    X[:, 12] = ctx["own_rating"]
+    X[:, 13] = ctx["log_review_count"]
+    X[:, 14] = ctx["rating_vs_comp_avg"]
+    X[:, 15] = ctx["seasonal_trend_index"]
     return X

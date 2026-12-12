@@ -26,7 +26,7 @@ const userSchema = new mongoose.Schema(
     },
     connectedMarketplaces: {
       type: [String],
-      default: ['Amazon', 'Flipkart', 'Meesho']
+      default: ['Amazon']
     }
   },
   {

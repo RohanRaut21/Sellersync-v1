@@ -43,7 +43,7 @@ def load_seasonal_samples(db_path: Path = SEASONAL_DB_PATH) -> pd.DataFrame:
     return df
 
 
-def generate_training_data(n_samples: int = 36000, seed: int = 42) -> Tuple[np.ndarray, np.ndarray]:
+def generate_training_data(n_samples: int = 75000, seed: int = 42) -> Tuple[np.ndarray, np.ndarray]:
     rng = np.random.default_rng(seed)
     seasonal_df = load_seasonal_samples()
     month_cols = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
@@ -73,8 +73,8 @@ def generate_training_data(n_samples: int = 36000, seed: int = 42) -> Tuple[np.n
         comp_spread = float(rng.uniform(0.84, 0.98))
         comp_min_price = round(comp_avg_price * comp_spread, 2)
 
-        # Own price varies around competitor min/avg across a wide range so XGBoost learns full Buy-Box drop-off
-        price_mult = float(rng.uniform(0.65, 1.85))
+        # Own price varies widely around competitor min/avg so XGBoost learns full Buy-Box drop-off
+        price_mult = float(rng.uniform(0.60, 2.20))
         own_price = round(max(80.0, comp_min_price * price_mult), 2)
 
         price_ratio_vs_min = own_price / max(comp_min_price, 1e-6)
@@ -96,14 +96,15 @@ def generate_training_data(n_samples: int = 36000, seed: int = 42) -> Tuple[np.n
         seasonal_pool = seasonal_by_cat[cat_name]
         seasonal_index = float(seasonal_pool[rng.integers(0, len(seasonal_pool))])
 
-        # Demand response equation: asymmetric Buy-Box elasticity above vs below min competitor price
+        # Smooth asymmetric Buy-Box elasticity: sharp conversion drop above competitor price
         price_ticket_factor = (median_price / max(own_price, 80.0)) ** 0.38
-        below_comp_elasticity = max(1.10, base_elasticity - 0.30 * max(0.0, rating_vs_comp_avg))
+        below_comp_elasticity = max(1.15, base_elasticity - 0.25 * max(0.0, rating_vs_comp_avg))
         above_comp_elasticity = max(
-            1.60,
-            base_elasticity + 1.15 * comp_in_stock_ratio + 0.55 * min_comp_in_stock - 0.45 * max(0.0, rating_vs_comp_avg),
+            2.60,
+            base_elasticity + 2.20 * comp_in_stock_ratio + 0.85 * min_comp_in_stock - 0.35 * max(0.0, rating_vs_comp_avg),
         )
-        effective_elasticity = above_comp_elasticity if own_price > comp_min_price else below_comp_elasticity
+        blend_w = 1.0 / (1.0 + math.exp(-12.0 * (price_ratio_vs_min - 1.0)))
+        effective_elasticity = (1.0 - blend_w) * below_comp_elasticity + blend_w * above_comp_elasticity
         price_comp_factor = (comp_min_price / own_price) ** effective_elasticity
 
         rating_factor = math.exp(0.24 * (own_rating - 4.2) + 0.22 * rating_vs_comp_avg)
@@ -122,17 +123,20 @@ def generate_training_data(n_samples: int = 36000, seed: int = 42) -> Tuple[np.n
             * seasonal_index
         )
 
-        # Realistic multiplicative observation noise
-        noisy_demand = raw_demand * float(rng.lognormal(mean=0.0, sigma=0.06))
-        demand_30d = float(np.clip(noisy_demand, 2.0, 5000.0))
+        # Low observation noise so trees fit a smooth, stable demand surface
+        noisy_demand = raw_demand * float(rng.lognormal(mean=0.0, sigma=0.025))
+        demand_30d = float(np.clip(noisy_demand, 1.0, 5000.0))
 
         X[i] = [
             own_price,
+            math.log1p(own_price),
             price_ratio_vs_min,
             price_ratio_vs_avg,
             own_stock_status,
             comp_min_price,
             comp_avg_price,
+            math.log1p(comp_min_price),
+            math.log1p(comp_avg_price),
             comp_in_stock_ratio,
             min_comp_in_stock,
             cat_code,

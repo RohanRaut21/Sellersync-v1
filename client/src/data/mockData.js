@@ -10,13 +10,13 @@ export const INITIAL_PRODUCTS = [
     lowStockThreshold: 25,
     rating: 4.5,
     reviewCount: 428,
-    marketplaces: ["Amazon", "Flipkart"],
+    marketplaces: ["Amazon"],
     salesLast30Days: 142,
     lastAnalyzed: "2026-09-24 18:30",
     competitors: [
       { id: "comp-1-1", name: "ApexTech Store", marketplace: "Amazon", price: 3599, rating: 4.3, stockStatus: "In Stock", delivery: "Next Day", reviews: 1240 },
-      { id: "comp-1-2", name: "ProVision Direct", marketplace: "Flipkart", price: 4199, rating: 4.6, stockStatus: "Low Stock (4 left)", delivery: "2-3 Days", reviews: 810 },
-      { id: "comp-1-3", name: "GadgetWorld Hub", marketplace: "Meesho", price: 3349, rating: 3.9, stockStatus: "In Stock", delivery: "4-5 Days", reviews: 312 },
+      { id: "comp-1-2", name: "ProVision Direct", marketplace: "Amazon", price: 4199, rating: 4.6, stockStatus: "Low Stock (4 left)", delivery: "2-3 Days", reviews: 810 },
+      { id: "comp-1-3", name: "GadgetWorld Hub", marketplace: "Amazon", price: 3349, rating: 3.9, stockStatus: "In Stock", delivery: "4-5 Days", reviews: 312 },
     ],
     historicalTrend: [
       { day: "Day 1", sales: 4, price: 3999, competitorAvg: 3750 },
@@ -56,13 +56,13 @@ export const INITIAL_PRODUCTS = [
     lowStockThreshold: 30,
     rating: 4.7,
     reviewCount: 890,
-    marketplaces: ["Amazon", "Meesho"],
+    marketplaces: ["Amazon"],
     salesLast30Days: 285,
     lastAnalyzed: "2026-09-24 19:15",
     competitors: [
       { id: "comp-2-1", name: "FitLife Official", marketplace: "Amazon", price: 1799, rating: 4.4, stockStatus: "In Stock", delivery: "Next Day", reviews: 2100 },
       { id: "comp-2-2", name: "ActiveGear Direct", marketplace: "Amazon", price: 1849, rating: 4.5, stockStatus: "In Stock", delivery: "Next Day", reviews: 1450 },
-      { id: "comp-2-3", name: "Zenith Fitness", marketplace: "Meesho", price: 1399, rating: 4.1, stockStatus: "In Stock", delivery: "3-4 Days", reviews: 620 },
+      { id: "comp-2-3", name: "Zenith Fitness", marketplace: "Amazon", price: 1399, rating: 4.1, stockStatus: "In Stock", delivery: "3-4 Days", reviews: 620 },
     ],
     historicalTrend: [
       { day: "Day 1", sales: 8, price: 1599, competitorAvg: 1680 },
@@ -86,7 +86,7 @@ export const INITIAL_PRODUCTS = [
         { feature: "Competitors are charging more", impact: +8.2, type: "positive", explanation: "Main competitors on Amazon charge ₹200 to ₹250 more than you" },
         { feature: "Top-rated in this category (4.7★)", impact: +7.5, type: "positive", explanation: "You have the highest rating in this product category" },
         { feature: "Plenty of stock in warehouse", impact: +3.0, type: "positive", explanation: "120 units in stock means no danger of running out soon" },
-        { feature: "Cheaper budget options exist", impact: -2.1, type: "negative", explanation: "Basic alternatives on Meesho keep the fair price under ₹1,800" }
+        { feature: "Cheaper budget options exist", impact: -2.1, type: "negative", explanation: "Budget alternatives on Amazon keep the fair price under ₹1,800" }
       ]
     }
   },
@@ -101,11 +101,11 @@ export const INITIAL_PRODUCTS = [
     lowStockThreshold: 20,
     rating: 4.2,
     reviewCount: 164,
-    marketplaces: ["Flipkart", "Amazon"],
+    marketplaces: ["Amazon"],
     salesLast30Days: 78,
     lastAnalyzed: "2026-09-24 16:40",
     competitors: [
-      { id: "comp-3-1", name: "SipCraft Essentials", marketplace: "Flipkart", price: 1999, rating: 4.4, stockStatus: "In Stock", delivery: "2 Days", reviews: 940 },
+      { id: "comp-3-1", name: "SipCraft Essentials", marketplace: "Amazon", price: 1999, rating: 4.4, stockStatus: "In Stock", delivery: "2 Days", reviews: 940 },
       { id: "comp-3-2", name: "HydroSteel Co.", marketplace: "Amazon", price: 2149, rating: 4.3, stockStatus: "In Stock", delivery: "Next Day", reviews: 680 },
     ],
     historicalTrend: [
@@ -144,13 +144,13 @@ export const INITIAL_PRODUCTS = [
     lowStockThreshold: 15,
     rating: 4.6,
     reviewCount: 520,
-    marketplaces: ["Meesho", "Flipkart", "Amazon"],
+    marketplaces: ["Amazon"],
     salesLast30Days: 210,
     lastAnalyzed: "2026-09-24 14:10",
     competitors: [
-      { id: "comp-4-1", name: "GlowDerm Labs", marketplace: "Flipkart", price: 1449, rating: 4.5, stockStatus: "In Stock", delivery: "2 Days", reviews: 1820 },
+      { id: "comp-4-1", name: "GlowDerm Labs", marketplace: "Amazon", price: 1449, rating: 4.5, stockStatus: "In Stock", delivery: "2 Days", reviews: 1820 },
       { id: "comp-4-2", name: "PureBotanica", marketplace: "Amazon", price: 1599, rating: 4.6, stockStatus: "In Stock", delivery: "Next Day", reviews: 3100 },
-      { id: "comp-4-3", name: "DermaBliss", marketplace: "Meesho", price: 1199, rating: 4.0, stockStatus: "In Stock", delivery: "3-5 Days", reviews: 490 },
+      { id: "comp-4-3", name: "DermaBliss", marketplace: "Amazon", price: 1199, rating: 4.0, stockStatus: "In Stock", delivery: "3-5 Days", reviews: 490 },
     ],
     historicalTrend: [
       { day: "Day 1", sales: 8, price: 1499, competitorAvg: 1400 },
@@ -188,12 +188,12 @@ export const INITIAL_PRODUCTS = [
     lowStockThreshold: 20,
     rating: 4.4,
     reviewCount: 310,
-    marketplaces: ["Amazon", "Flipkart"],
+    marketplaces: ["Amazon"],
     salesLast30Days: 160,
     lastAnalyzed: "2026-09-24 17:05",
     competitors: [
       { id: "comp-5-1", name: "StrideElite Apparel", marketplace: "Amazon", price: 1099, rating: 4.3, stockStatus: "In Stock", delivery: "Next Day", reviews: 880 },
-      { id: "comp-5-2", name: "AirWeave Sports", marketplace: "Flipkart", price: 1249, rating: 4.5, stockStatus: "In Stock", delivery: "2 Days", reviews: 420 },
+      { id: "comp-5-2", name: "AirWeave Sports", marketplace: "Amazon", price: 1249, rating: 4.5, stockStatus: "In Stock", delivery: "2 Days", reviews: 420 },
     ],
     historicalTrend: [
       { day: "Day 1", sales: 5, price: 1199, competitorAvg: 1180 },

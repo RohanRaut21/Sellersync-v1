@@ -23,7 +23,7 @@ async function testAuth() {
       email: testEmail,
       password: 'mypassword123',
       storeName: 'Priya Fashion Hub',
-      connectedMarketplaces: ['Amazon', 'Flipkart', 'Meesho']
+      connectedMarketplaces: ['Amazon']
     });
     console.log("   REGISTRATION SUCCESS!");
     console.log("   Registered as:", regRes.data.name, `(${regRes.data.email})`);

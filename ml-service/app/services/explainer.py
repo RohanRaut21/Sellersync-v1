@@ -41,6 +41,8 @@ class TreeShapExplainer:
         comp_price_impact = (
             val("competitor_min_price")
             + val("competitor_avg_price")
+            + val("log_comp_min_price")
+            + val("log_comp_avg_price")
             + val("price_ratio_vs_min")
             + val("price_ratio_vs_avg")
         )
@@ -48,23 +50,23 @@ class TreeShapExplainer:
         rating_review_impact = val("own_rating") + val("log_review_count") + val("rating_vs_comp_avg")
         seasonal_impact = val("seasonal_trend_index")
         own_stock_impact = val("own_stock_status_code")
-        price_point_impact = val("own_price")
+        price_point_impact = val("own_price") + val("log_own_price")
         category_impact = val("category_code")
 
-        min_comp = ctx["competitor_min_price"]
+        comp_price = ctx["competitor_min_price"]
         comp_in_stock_pct = int(round(ctx["competitor_in_stock_ratio"] * 100))
         seasonal_idx = seasonal_info["seasonal_trend_index"]
 
         grouped = [
             {
                 "label": (
-                    f"Competitive price position vs ₹{min_comp:,.2f} rival"
+                    f"Competitive price position vs ₹{comp_price:,.2f} Amazon listing"
                     if comp_price_impact >= 0
-                    else f"Competitor undercutting at ₹{min_comp:,.2f}"
+                    else f"Amazon competitor priced at ₹{comp_price:,.2f}"
                 ),
                 "raw": comp_price_impact,
                 "explanation": (
-                    f"Lowest rival is at ₹{min_comp:,.2f} vs your current ₹{current_price:,.2f}; "
+                    f"Amazon competitor is at ₹{comp_price:,.2f} vs your current ₹{current_price:,.2f}; "
                     f"optimal price ₹{recommended_price:,.2f} balances Buy-Box competitiveness and profit"
                 ),
             },
@@ -80,7 +82,7 @@ class TreeShapExplainer:
                 "label": f"Customer rating & reviews ({rating:.1f}★ • {review_count:,} reviews)",
                 "raw": rating_review_impact,
                 "explanation": (
-                    f"Your {rating:.1f}★ rating vs rival avg {ctx['avg_comp_rating']:.1f}★ "
+                    f"Your {rating:.1f}★ rating vs competitor {ctx['avg_comp_rating']:.1f}★ "
                     f"and {review_count:,} reviews directly influence conversion velocity"
                 ),
             },
@@ -97,7 +99,7 @@ class TreeShapExplainer:
                     "Zero inventory pauses immediate fulfillment; price reflects optimal restock target"
                     if stock == 0
                     else f"Stock of {stock} units is below threshold ({low_stock_threshold}); "
-                    f"higher unit margin captures maximum profit before stockout"
+                    f"slightly higher margin helps manage remaining inventory"
                     if stock <= max(1, low_stock_threshold)
                     else f"Sufficient inventory ({stock} units) supports full 30-day demand capture"
                 ),
@@ -106,9 +108,9 @@ class TreeShapExplainer:
                 "label": f"Competitor stock availability ({comp_in_stock_pct}% in stock)",
                 "raw": comp_stock_impact,
                 "explanation": (
-                    "Some rival sellers are low or out of stock, shifting buyer demand toward your listing"
+                    "Competitor listing is low or out of stock, shifting buyer demand toward your listing"
                     if comp_in_stock_pct < 100
-                    else "All tracked competitors are in stock, increasing price sensitivity"
+                    else "Amazon competitor is in stock, increasing price sensitivity"
                 ),
             },
             {
@@ -142,7 +144,6 @@ class TreeShapExplainer:
             )
 
         if not drivers:
-            # Ensure at least top 2 drivers appear even for near-median products
             top_fallback = sorted(grouped, key=lambda d: abs(d["raw"]), reverse=True)[:3]
             for item in top_fallback:
                 scaled = round(item["raw"] * 25.0, 1)
@@ -169,7 +170,7 @@ class TreeShapExplainer:
             direction = "Raising" if recommended_price > current_price else "Lowering" if recommended_price < current_price else "Keeping"
             rationale = (
                 f"{direction} price to ₹{recommended_price:,.2f} maximizes 30-day profit at a {margin_pct}% margin, "
-                f"driven by rival pricing (₹{min_comp:,.2f} min) and a {seasonal_idx:.2f}x seasonal trend for {matched_brand}."
+                f"benchmarked against Amazon competitor price (₹{comp_price:,.2f}) and a {seasonal_idx:.2f}x seasonal trend for {matched_brand}."
             )
 
         return {

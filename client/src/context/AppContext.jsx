@@ -329,7 +329,7 @@ export const AppProvider = ({ children }) => {
           stockRunwayDays: Math.round(stock / 2.5),
           pricingRationale: `Recommended price of ₹${(price * 0.97).toFixed(2)} keeps your price close to top competitors while guaranteeing a solid profit margin above your cost (₹${cost.toFixed(2)}).`,
           shapDrivers: [
-            { feature: "Close to top competitor price", impact: -4.5, type: "negative", explanation: "Pricing within 3% of the lowest competitor to attract buyers" },
+            { feature: "Close to Amazon competitor price", impact: -4.5, type: "negative", explanation: "Pricing within 3% of the Amazon competitor to attract buyers" },
             { feature: "Healthy profit margin", impact: +6.2, type: "positive", explanation: "Your cost allows room to earn good profit per sale" }
           ]
         }
@@ -341,12 +341,38 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  const runProductAnalysis = async (productId) => {
+  const runProductAnalysis = async (productId, { silent = false, syncCompetitors = true } = {}) => {
     setIsAnalyzing(true);
-    showNotification("Checking competitor prices and calculating best selling price...", "info");
+    if (!silent) {
+      showNotification("Running real-time Stage 1 & Stage 2 ML evaluation...", "info");
+    }
 
     try {
-      // Backend call to recalculate forecast and sync competitors
+      if (syncCompetitors) {
+        const syncResult = await api.syncCompetitors(productId);
+        if (syncResult && Array.isArray(syncResult)) {
+          setProducts(prev => prev.map(p => {
+            if (p.id === productId || p._id === productId) {
+              return {
+                ...p,
+                competitors: syncResult.map(c => ({
+                  id: c._id || c.id,
+                  name: c.name,
+                  marketplace: c.marketplace,
+                  price: c.price,
+                  rating: c.rating,
+                  stockStatus: c.stockStatus,
+                  delivery: c.delivery,
+                  reviews: c.reviews
+                }))
+              };
+            }
+            return p;
+          }));
+        }
+      }
+
+      // Run Stage 1 + Stage 2 ML forecast using latest competitors
       const forecastResult = await api.runForecast(productId);
       if (forecastResult && forecastResult.forecast) {
         setProducts(prev => prev.map(p => {
@@ -354,6 +380,18 @@ export const AppProvider = ({ children }) => {
             return {
               ...p,
               forecast: forecastResult.forecast,
+              competitors: Array.isArray(forecastResult.competitors)
+                ? forecastResult.competitors.map(c => ({
+                    id: c._id || c.id,
+                    name: c.name,
+                    marketplace: c.marketplace,
+                    price: c.price,
+                    rating: c.rating,
+                    stockStatus: c.stockStatus,
+                    delivery: c.delivery,
+                    reviews: c.reviews
+                  }))
+                : p.competitors,
               lastAnalyzed: new Date().toISOString().replace('T', ' ').slice(0, 16)
             };
           }
@@ -361,36 +399,16 @@ export const AppProvider = ({ children }) => {
         }));
       }
 
-      const syncResult = await api.syncCompetitors(productId);
-      if (syncResult && Array.isArray(syncResult)) {
-        setProducts(prev => prev.map(p => {
-          if (p.id === productId || p._id === productId) {
-            return {
-              ...p,
-              competitors: syncResult.map(c => ({
-                id: c._id || c.id,
-                name: c.name,
-                marketplace: c.marketplace,
-                price: c.price,
-                rating: c.rating,
-                stockStatus: c.stockStatus,
-                delivery: c.delivery,
-                reviews: c.reviews
-              }))
-            };
-          }
-          return p;
-        }));
-      }
-
       setIsAnalyzing(false);
-      showNotification("Prices updated! Fresh sales forecast and price recommendation ready.", "success");
+      if (!silent) {
+        showNotification("Real-time ML demand score & optimal price updated!", "success");
+      }
     } catch (err) {
-      // Graceful local fallback
+      // Graceful local fallback for guest/offline mode
       setTimeout(() => {
         setProducts(prev => prev.map(p => {
           if (p.id === productId || p._id === productId) {
-            const compMin = Math.min(...p.competitors.map(c => c.price));
+            const compMin = p.competitors?.length ? Math.min(...p.competitors.map(c => c.price)) : p.currentPrice;
             const recPrice = +(compMin * 0.98).toFixed(2);
             const margin = Math.round(((recPrice - p.costPrice) / recPrice) * 100);
             return {
@@ -400,15 +418,17 @@ export const AppProvider = ({ children }) => {
                 ...p.forecast,
                 recommendedPrice: recPrice,
                 projectedMargin: `${margin}%`,
-                confidenceScore: Math.floor(90 + Math.random() * 8),
+                confidenceScore: p.forecast?.confidenceScore || 90,
               }
             };
           }
           return p;
         }));
         setIsAnalyzing(false);
-        showNotification("Prices updated! Fresh sales forecast and price recommendation ready.", "success");
-      }, 1000);
+        if (!silent) {
+          showNotification("Forecast updated in offline mode.", "info");
+        }
+      }, 300);
     }
   };
 

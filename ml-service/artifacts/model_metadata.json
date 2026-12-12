@@ -1,15 +1,18 @@
 {
-  "model_version": "xgb-demand-v1",
-  "trained_at": "2026-12-11T16:46:26.563264+00:00",
-  "train_samples": 28800,
-  "val_samples": 7200,
+  "model_version": "xgb-demand-v3",
+  "trained_at": "2026-12-12T06:10:35.003269+00:00",
+  "train_samples": 60000,
+  "val_samples": 15000,
   "feature_names": [
     "own_price",
+    "log_own_price",
     "price_ratio_vs_min",
     "price_ratio_vs_avg",
     "own_stock_status_code",
     "competitor_min_price",
     "competitor_avg_price",
+    "log_comp_min_price",
+    "log_comp_avg_price",
     "competitor_in_stock_ratio",
     "min_comp_in_stock",
     "category_code",
@@ -22,6 +25,9 @@
     -1,
     -1,
     -1,
+    -1,
+    0,
+    0,
     0,
     0,
     0,
@@ -34,10 +40,10 @@
     1
   ],
   "metrics": {
-    "val_r2_log": 0.9924,
-    "val_mae_units": 11.83,
-    "val_rmse_units": 27.49,
-    "val_mape_pct": 7.0,
+    "val_r2_log": 0.9978,
+    "val_mae_units": 7.95,
+    "val_rmse_units": 24.68,
+    "val_mape_pct": 5.5,
     "monotonicity_violations": 0
   }
 }

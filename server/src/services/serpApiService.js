@@ -6,7 +6,8 @@ import axios from 'axios';
 const DEMO_AMAZON_CATALOG = [
   // Smartphones & Electronics
   {
-    keywords: ['phone', 'oneplus', 'mobile', 'nord', 'smartphone', 'android'],
+    keywords: ['phone', 'oneplus', 'mobile', 'nord', 'smartphone', 'android', 'samsung', 'galaxy'],
+    categoryHint: 'Smartphones & Accessories',
     items: [
       {
         asin: 'B0BY8JZ22K',
@@ -51,7 +52,8 @@ const DEMO_AMAZON_CATALOG = [
   },
   // Audio & Headphones
   {
-    keywords: ['earbuds', 'headphone', 'audio', 'sony', 'wireless', 'bluetooth', 'earphone'],
+    keywords: ['earbuds', 'headphone', 'headphones', 'audio', 'sony', 'wireless', 'bluetooth', 'earphone', 'boat'],
+    categoryHint: 'Electronics',
     items: [
       {
         asin: 'B09XS7JWHH',
@@ -96,7 +98,8 @@ const DEMO_AMAZON_CATALOG = [
   },
   // Smartwatches & Wearables
   {
-    keywords: ['watch', 'smartwatch', 'apple', 'fitness', 'tracker', 'wearable'],
+    keywords: ['watch', 'smartwatch', 'apple', 'fitness', 'tracker', 'wearable', 'noise'],
+    categoryHint: 'Watches & Eyewear',
     items: [
       {
         asin: 'B0CHX3L3R6',
@@ -128,7 +131,8 @@ const DEMO_AMAZON_CATALOG = [
   },
   // Shoes & Apparel
   {
-    keywords: ['shoe', 'shoes', 'running', 'nike', 'pegasus', 'sneaker', 'sport'],
+    keywords: ['shoe', 'shoes', 'running', 'nike', 'pegasus', 'sneaker', 'sport', 'puma', 'adidas', 'socks'],
+    categoryHint: 'Apparel & Fashion',
     items: [
       {
         asin: 'B0C5R9KM87',
@@ -155,6 +159,151 @@ const DEMO_AMAZON_CATALOG = [
         delivery: 'FREE Delivery Tomorrow with Prime',
         thumbnail: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=300&auto=format&fit=crop&q=80',
         badge: null
+      }
+    ]
+  },
+  // Home & Kitchen
+  {
+    keywords: ['kettle', 'tumbler', 'bottle', 'prestige', 'milton', 'kitchen', 'coffee', 'cooker', 'pan', 'steel'],
+    categoryHint: 'Home & Kitchen',
+    items: [
+      {
+        asin: 'B07WHS23P1',
+        title: 'Prestige PKOSS 1.5 Litre Electric Kettle (1500W, Stainless Steel)',
+        price: 699,
+        priceRaw: '₹699',
+        currency: 'INR',
+        rating: 4.2,
+        reviews: 46200,
+        isPrime: true,
+        delivery: 'FREE Delivery Tomorrow with Prime',
+        thumbnail: 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?w=300&auto=format&fit=crop&q=80',
+        badge: 'Best Seller'
+      },
+      {
+        asin: 'B08L5V8N1M',
+        title: 'Milton Thermosteel Flip Lid Flask 1000ml Stainless Steel Bottle',
+        price: 949,
+        priceRaw: '₹949',
+        currency: 'INR',
+        rating: 4.4,
+        reviews: 31800,
+        isPrime: true,
+        delivery: 'FREE One-Day Prime Delivery',
+        thumbnail: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=300&auto=format&fit=crop&q=80',
+        badge: 'Amazon\'s Choice'
+      },
+      {
+        asin: 'B09K4M7X2P',
+        title: 'Borosil Hydra Trek Stainless Steel Vacuum Insulated Tumbler 500ml',
+        price: 1299,
+        priceRaw: '₹1,299',
+        currency: 'INR',
+        rating: 4.3,
+        reviews: 4120,
+        isPrime: true,
+        delivery: 'FREE Delivery Tomorrow',
+        thumbnail: 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=300&auto=format&fit=crop&q=80',
+        badge: null
+      }
+    ]
+  },
+  // Beauty & Personal Care
+  {
+    keywords: ['serum', 'face', 'minimalist', 'mamaearth', 'skincare', 'cream', 'cleanser', 'cetaphil', 'sunscreen', 'beauty'],
+    categoryHint: 'Beauty & Personal Care',
+    items: [
+      {
+        asin: 'B08F9P2M3K',
+        title: 'Minimalist 10% Niacinamide Face Serum with Zinc (30ml)',
+        price: 569,
+        priceRaw: '₹569',
+        currency: 'INR',
+        rating: 4.3,
+        reviews: 28900,
+        isPrime: true,
+        delivery: 'FREE Delivery Tomorrow with Prime',
+        thumbnail: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=300&auto=format&fit=crop&q=80',
+        badge: 'Best Seller'
+      },
+      {
+        asin: 'B07K8X4L9N',
+        title: 'Cetaphil Gentle Skin Cleanser Hydrating Face Wash (250ml)',
+        price: 649,
+        priceRaw: '₹649',
+        currency: 'INR',
+        rating: 4.5,
+        reviews: 39400,
+        isPrime: true,
+        delivery: 'FREE One-Day Prime Delivery',
+        thumbnail: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=300&auto=format&fit=crop&q=80',
+        badge: 'Amazon\'s Choice'
+      }
+    ]
+  },
+  // Fitness & Sports
+  {
+    keywords: ['dumbbell', 'resistance', 'band', 'yoga', 'mat', 'protein', 'whey', 'fitness', 'boldfit', 'gym'],
+    categoryHint: 'Fitness & Sports',
+    items: [
+      {
+        asin: 'B08P5L9W2Q',
+        title: 'Boldfit Heavy Resistance Exercise Bands Set for Home Workout (5 Levels)',
+        price: 699,
+        priceRaw: '₹699',
+        currency: 'INR',
+        rating: 4.3,
+        reviews: 19400,
+        isPrime: true,
+        delivery: 'FREE Delivery Tomorrow with Prime',
+        thumbnail: 'https://images.unsplash.com/photo-1598289431512-b97b0917affc?w=300&auto=format&fit=crop&q=80',
+        badge: 'Best Seller'
+      },
+      {
+        asin: 'B07G5V3N8Y',
+        title: 'Optimum Nutrition (ON) Gold Standard 100% Whey Protein Powder (2 lbs)',
+        price: 2999,
+        priceRaw: '₹2,999',
+        currency: 'INR',
+        rating: 4.5,
+        reviews: 52100,
+        isPrime: true,
+        delivery: 'FREE Next-Day Prime Delivery',
+        thumbnail: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=300&auto=format&fit=crop&q=80',
+        badge: 'Amazon\'s Choice'
+      }
+    ]
+  },
+  // Electronics - Cameras & Peripherals
+  {
+    keywords: ['webcam', 'camera', 'logitech', 'mouse', 'keyboard', 'laptop', 'monitor', 'ssd', 'sandisk'],
+    categoryHint: 'Electronics',
+    items: [
+      {
+        asin: 'B006JH8T3S',
+        title: 'Logitech C920 HD Pro Webcam, Full HD 1080p with Dual Microphones',
+        price: 6495,
+        priceRaw: '₹6,495',
+        currency: 'INR',
+        rating: 4.5,
+        reviews: 16800,
+        isPrime: true,
+        delivery: 'FREE Next-Day Prime Delivery',
+        thumbnail: 'https://images.unsplash.com/photo-1587826080692-f439cd0b70da?w=300&auto=format&fit=crop&q=80',
+        badge: 'Amazon\'s Choice'
+      },
+      {
+        asin: 'B087LXCTFJ',
+        title: 'Logitech MX Master 3S Wireless Performance Mouse (Graphite)',
+        price: 8995,
+        priceRaw: '₹8,995',
+        currency: 'INR',
+        rating: 4.6,
+        reviews: 9420,
+        isPrime: true,
+        delivery: 'FREE One-Day Prime Delivery',
+        thumbnail: 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=300&auto=format&fit=crop&q=80',
+        badge: 'Best Seller'
       }
     ]
   }
@@ -329,26 +478,42 @@ export const searchAmazonProducts = async ({ query, domain = 'amazon.in', apiKey
             priceStr = `₹${priceNum.toFixed(2)}`;
           }
 
+          const normalizeText = (val, fallback = '') => {
+            if (Array.isArray(val)) {
+              const joined = val.map(v => String(v ?? '').trim()).filter(Boolean).join(' • ');
+              return joined || fallback;
+            }
+            if (val && typeof val === 'object') {
+              return String(val.text || val.raw || val.label || fallback).trim() || fallback;
+            }
+            const str = String(val ?? '').trim();
+            return str || fallback;
+          };
+
+          const rawAvailText = normalizeText(item.availability || item.stock_status, '');
+          const rawAvailLower = rawAvailText.toLowerCase();
+          const stockStatus =
+            rawAvailLower.includes('out of stock') || rawAvailLower.includes('unavailable')
+              ? 'Out of Stock'
+              : rawAvailLower.includes('left in stock') || rawAvailLower.includes('low stock')
+              ? rawAvailText
+              : 'In Stock';
+
           return {
             position: item.position || index + 1,
             asin: item.asin || `B0${Math.random().toString(36).substring(2, 9).toUpperCase()}`,
-            title: item.title,
+            title: normalizeText(item.title, 'Amazon Product'),
             link: item.link || `https://www.${domain}/dp/${item.asin}`,
             thumbnail: item.thumbnail || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300&auto=format&fit=crop&q=80',
             price: priceNum,
             priceRaw: priceStr || (priceNum ? `₹${priceNum.toFixed(2)}` : 'Check on Amazon'),
             currency: item.price?.currency || 'INR',
-            rating: typeof item.rating === 'number' ? item.rating : 4.2,
-            reviews: item.ratings_total || item.reviews || 0,
+            rating: Number(item.rating) > 0 ? Number(item.rating) : 4.2,
+            reviews: Number(item.ratings_total || item.reviews) || 0,
             isPrime: Boolean(item.prime || item.is_prime),
-            delivery: item.delivery || 'Prime Delivery Available',
-            stockStatus: (() => {
-              const rawAvail = String(item.availability || item.stock_status || '').toLowerCase();
-              if (rawAvail.includes('out of stock') || rawAvail.includes('unavailable')) return 'Out of Stock';
-              if (rawAvail.includes('left in stock') || rawAvail.includes('low stock')) return item.availability;
-              return 'In Stock';
-            })(),
-            badge: item.badge || null,
+            delivery: normalizeText(item.delivery, 'Prime Delivery Available'),
+            stockStatus,
+            badge: item.badge ? normalizeText(item.badge, null) : null,
             source: 'serpapi_live'
           };
         });
@@ -370,24 +535,47 @@ export const searchAmazonProducts = async ({ query, domain = 'amazon.in', apiKey
     }
   }
 
-  // Fallback mode: find in curated catalog or generate high-fidelity dynamic items
+  // Fallback mode: score and match items from curated catalog by title/keyword overlap
   const lowerQuery = cleanQuery.toLowerCase();
-  const matchedCategory = DEMO_AMAZON_CATALOG.find(cat => 
-    cat.keywords.some(keyword => lowerQuery.includes(keyword))
-  );
+  const queryTokens = lowerQuery.split(/\s+/).filter(t => t.length >= 2);
+  const scoredItems = [];
 
-  let results = [];
-  if (matchedCategory) {
-    results = matchedCategory.items
-      .filter(item => !isUnwantedOrSponsoredAmazonItem(item))
-      .map((item, idx) => ({
-        position: idx + 1,
-        ...item,
-        stockStatus: item.stockStatus || 'In Stock',
-        link: `https://www.${domain}/dp/${item.asin}`,
-        source: 'demo_catalog'
-      }));
-  } else {
+  for (const cat of DEMO_AMAZON_CATALOG) {
+    const keywordBoost = cat.keywords.some(kw => lowerQuery.includes(kw) || queryTokens.includes(kw)) ? 2 : 0;
+    for (const item of cat.items) {
+      if (isUnwantedOrSponsoredAmazonItem(item)) continue;
+      const titleLower = item.title.toLowerCase();
+      let tokenMatches = 0;
+      for (const tok of queryTokens) {
+        if (titleLower.includes(tok)) tokenMatches += 3;
+      }
+      const score = tokenMatches + keywordBoost;
+      if (score > 0) {
+        scoredItems.push({ item, categoryHint: cat.categoryHint || 'General', score });
+      }
+    }
+  }
+
+  // Also match against category's Electronics/Fitness keywords if needed
+  const hasDirectTitleMatch = scoredItems.some(entry =>
+    queryTokens.some(tok => entry.item.title.toLowerCase().includes(tok))
+  );
+  const filteredScored = hasDirectTitleMatch
+    ? scoredItems.filter(entry => queryTokens.some(tok => entry.item.title.toLowerCase().includes(tok)))
+    : scoredItems;
+
+  filteredScored.sort((a, b) => b.score - a.score);
+
+  let results = filteredScored.slice(0, 8).map((entry, idx) => ({
+    position: idx + 1,
+    ...entry.item,
+    categoryHint: entry.categoryHint,
+    stockStatus: entry.item.stockStatus || 'In Stock',
+    link: `https://www.${domain}/dp/${entry.item.asin}`,
+    source: 'demo_catalog'
+  }));
+
+  if (results.length === 0) {
     results = generateDynamicAmazonDemo(cleanQuery, domain)
       .filter(item => !isUnwantedOrSponsoredAmazonItem(item))
       .map(item => ({ ...item, stockStatus: item.stockStatus || 'In Stock' }));
@@ -404,5 +592,46 @@ export const searchAmazonProducts = async ({ query, domain = 'amazon.in', apiKey
     message: effectiveApiKey 
       ? 'Displaying fallback Amazon market dataset. Check your live feed configuration.' 
       : 'Interactive Mode: Displaying curated Amazon market listings.'
+  };
+};
+
+/**
+ * Autocomplete / product name suggestions from Amazon for Inventory creation
+ */
+export const suggestAmazonProducts = async ({ query, domain = 'amazon.in', apiKey = null }) => {
+  const cleanQuery = (query || '').trim();
+  if (cleanQuery.length < 2) {
+    return { success: true, mode: 'idle', query: cleanQuery, suggestions: [] };
+  }
+
+  const effectiveApiKey = apiKey || process.env.SERPAPI_API_KEY;
+  const searchOutcome = await searchAmazonProducts({
+    query: cleanQuery,
+    domain,
+    apiKey: effectiveApiKey,
+    page: 1
+  });
+
+  const suggestions = (searchOutcome.results || []).slice(0, 7).map(item => ({
+    asin: item.asin,
+    title: item.title,
+    price: item.price,
+    priceRaw: item.priceRaw,
+    rating: item.rating,
+    reviews: item.reviews,
+    stockStatus: item.stockStatus || 'In Stock',
+    delivery: item.delivery,
+    thumbnail: item.thumbnail,
+    isPrime: Boolean(item.isPrime),
+    categoryHint: item.categoryHint || 'Electronics',
+    source: item.source || searchOutcome.source
+  }));
+
+  return {
+    success: true,
+    mode: searchOutcome.mode,
+    query: cleanQuery,
+    domain,
+    suggestions
   };
 };
