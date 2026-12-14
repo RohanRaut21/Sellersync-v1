@@ -50,18 +50,29 @@ export const CompetitorsAnalysis = () => {
 
   const competitors = prod.competitors || [];
   const primaryComp = competitors[0] || { name: 'Amazon Listing', price: prod.currentPrice, marketplace: 'Amazon' };
+  const recommendedPrice = Number(prod.forecast?.recommendedPrice ?? prod.currentPrice);
+  const formatPrice = (price) => `₹${Number(price).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}`;
 
   // Price comparison chart data
   const chartData = [
-    { name: "Your Price", price: prod.currentPrice, type: 'seller' },
-    ...competitors.map(c => ({
-      name: `${c.name} (${c.marketplace})`,
-      price: c.price,
+    { label: 'Your price', detail: 'Your current selling price', price: Number(prod.currentPrice), type: 'seller' },
+    ...competitors.map((c, index) => ({
+      label: `Competitor ${index + 1}`,
+      detail: `${c.name} (${c.marketplace})`,
+      price: Number(c.price),
       type: 'competitor',
       marketplace: c.marketplace
     })),
-    { name: "Suggested Price", price: prod.forecast.recommendedPrice, type: 'ai' }
+    { label: 'AI suggested', detail: 'Recommended selling price', price: recommendedPrice, type: 'ai' }
   ];
+  const competitorPrices = competitors.map(c => Number(c.price)).filter(price => Number.isFinite(price) && price > 0);
+  const lowestCompetitorPrice = competitorPrices.length ? Math.min(...competitorPrices) : null;
+  const chartMax = Math.max(...chartData.map(item => item.price).filter(Number.isFinite), 1) * 1.15;
+  const chartHeight = Math.max(220, chartData.length * 48);
+  const priceDelta = recommendedPrice - Number(prod.currentPrice);
 
   // Buy Box estimation
   const isWinningBuyBox = prod.currentPrice <= (primaryComp?.price || 0) && prod.stock > 0;
@@ -165,46 +176,95 @@ export const CompetitorsAnalysis = () => {
       </div>
 
       {/* Price Corridor Chart */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+      <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-slate-800 shadow-xl shadow-black/10">
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 mb-5">
           <div>
-            <h2 className="font-bold text-base text-white">Price Comparison Chart</h2>
-            <p className="text-xs text-slate-400">See your price side-by-side with competitors and the AI suggested price</p>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="w-1.5 h-5 rounded-full bg-brand-400" />
+              <h2 className="font-bold text-base text-white">Price Comparison</h2>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                {competitors.length} {competitors.length === 1 ? 'competitor' : 'competitors'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400">Compare your current price with tracked Amazon offers and the AI recommendation.</p>
           </div>
-          <div className="flex items-center gap-4 text-xs">
-            <span className="flex items-center gap-1.5 text-blue-400">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Your Price
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px]">
+            <span className="flex items-center gap-1.5 text-blue-300">
+              <span className="w-2 h-2 rounded-full bg-blue-500"></span> Your price
             </span>
-            <span className="flex items-center gap-1.5 text-slate-400">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-600"></span> Competitors
+            <span className="flex items-center gap-1.5 text-slate-300">
+              <span className="w-2 h-2 rounded-full bg-slate-500"></span> Competitors
             </span>
-            <span className="flex items-center gap-1.5 text-emerald-400">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Suggested Price
+            <span className="flex items-center gap-1.5 text-emerald-300">
+              <span className="w-2 h-2 rounded-full bg-emerald-400"></span> AI suggested
             </span>
           </div>
         </div>
 
-        <div className="h-64 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="name" stroke="#64748b" fontSize={11} interval={0} angle={-15} textAnchor="end" />
-              <YAxis stroke="#64748b" fontSize={11} tickFormatter={(val) => `₹${val}`} />
-              <Tooltip 
-                contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }}
-                itemStyle={{ color: '#e2e8f0' }}
-                formatter={(val) => [`₹${Number(val).toFixed(2)}`, 'Selling Price']}
-              />
-              <Bar dataKey="price" radius={[6, 6, 0, 0]}>
-                {chartData.map((entry, index) => {
-                  let fill = '#475569';
-                  if (entry.type === 'seller') fill = '#0c8de7';
-                  if (entry.type === 'ai') fill = '#10b981';
-                  return <Cell key={`cell-${index}`} fill={fill} />;
-                })}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+        <div className="w-full overflow-x-auto">
+          <div className="min-w-[320px]" style={{ height: chartHeight }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} layout="vertical" margin={{ top: 8, right: 28, left: 0, bottom: 8 }} barCategoryGap={16}>
+                <CartesianGrid horizontal={false} strokeDasharray="3 5" stroke="#263449" />
+                <XAxis
+                  type="number"
+                  domain={[0, chartMax]}
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(value) => `₹${value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value}`}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="label"
+                  width={92}
+                  stroke="#94a3b8"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip
+                  cursor={{ fill: 'rgba(148, 163, 184, 0.06)' }}
+                  contentStyle={{ backgroundColor: '#0b1220', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px', padding: '10px 12px' }}
+                  labelStyle={{ color: '#94a3b8', marginBottom: 4 }}
+                  itemStyle={{ color: '#f8fafc', fontWeight: 700 }}
+                  labelFormatter={(_, payload) => payload?.[0]?.payload?.detail || ''}
+                  formatter={(value) => [formatPrice(value), 'Selling price']}
+                />
+                <Bar dataKey="price" radius={[0, 6, 6, 0]} barSize={20}>
+                  {chartData.map((entry, index) => {
+                    let fill = '#64748b';
+                    if (entry.type === 'seller') fill = '#3b82f6';
+                    if (entry.type === 'ai') fill = '#10b981';
+                    return <Cell key={`cell-${index}`} fill={fill} />;
+                  })}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+          <div className="rounded-xl bg-slate-950/70 border border-slate-800 px-3.5 py-3">
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">Your current price</p>
+            <p className="text-sm font-bold text-blue-300 mt-1">{formatPrice(prod.currentPrice)}</p>
+          </div>
+          <div className="rounded-xl bg-slate-950/70 border border-slate-800 px-3.5 py-3">
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">Lowest competitor</p>
+            <p className="text-sm font-bold text-slate-200 mt-1">
+              {lowestCompetitorPrice === null ? 'No offers tracked' : formatPrice(lowestCompetitorPrice)}
+            </p>
+          </div>
+          <div className="rounded-xl bg-emerald-500/[0.07] border border-emerald-500/20 px-3.5 py-3">
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-emerald-400/70">AI suggested price</p>
+            <div className="flex flex-wrap items-baseline gap-x-2 mt-1">
+              <p className="text-sm font-bold text-emerald-300">{formatPrice(recommendedPrice)}</p>
+              <span className={`text-[10px] font-medium ${priceDelta <= 0 ? 'text-emerald-400' : 'text-amber-300'}`}>
+                {priceDelta === 0 ? 'No change' : `${priceDelta < 0 ? '−' : '+'}${formatPrice(Math.abs(priceDelta))} vs current`}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 

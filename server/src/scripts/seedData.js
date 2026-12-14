@@ -1,11 +1,9 @@
+import '../config/env.js';
 import mongoose from 'mongoose';
-import dotenv from 'dotenv';
 import { Product } from '../models/Product.js';
 import { Competitor } from '../models/Competitor.js';
 import { PredictionHistory } from '../models/PredictionHistory.js';
 import { User } from '../models/User.js';
-
-dotenv.config();
 
 const SEED_PRODUCTS = [
   {
@@ -224,7 +222,7 @@ const SEED_PRODUCTS = [
 async function seedDatabase() {
   try {
     console.log("[Seed] Connecting to MongoDB Atlas...");
-    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 8000 });
+    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000, family: 4 });
     console.log("[Seed] Connected successfully!");
 
     // Clear existing data

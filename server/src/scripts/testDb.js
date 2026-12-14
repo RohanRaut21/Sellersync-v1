@@ -1,32 +1,27 @@
+import '../config/env.js';
 import mongoose from 'mongoose';
-import dotenv from 'dotenv';
-dotenv.config();
+import { ENV_PATH } from '../config/env.js';
 
-const uris = [
-  { name: "Exact provided URI", uri: process.env.MONGO_URI },
-  { name: "With encoded > (%3E)", uri: process.env.MONGO_URI?.replace('user2110>', 'user2110%3E') },
-  { name: "Without trailing >", uri: process.env.MONGO_URI?.replace('user2110>', 'user2110') }
-];
+async function testConnection() {
+  const uri = process.env.MONGO_URI?.trim();
+  if (!uri) {
+    console.error(`FAILED: MONGO_URI is missing in ${ENV_PATH}`);
+    process.exit(1);
+  }
 
-async function testConnections() {
-  for (const item of uris) {
-    console.log(`\nTesting: ${item.name}...`);
-    try {
-      await mongoose.connect(item.uri, { serverSelectionTimeoutMS: 5000 });
-      console.log(` SUCCESS: Connected to MongoDB Atlas with ${item.name}!`);
-      await mongoose.disconnect();
-      return item.uri;
-    } catch (err) {
-      console.log(` FAILED for ${item.name}: ${err.message}`);
-    }
+  console.log(`Testing MongoDB connection from ${ENV_PATH}...`);
+  try {
+    const conn = await mongoose.connect(uri, {
+      serverSelectionTimeoutMS: 10000,
+      family: 4
+    });
+    console.log(`SUCCESS: Connected to MongoDB Atlas database "${conn.connection.name}" @ ${conn.connection.host}`);
+    await mongoose.disconnect();
+    process.exit(0);
+  } catch (err) {
+    console.error(`FAILED: ${err.message}`);
+    process.exit(1);
   }
 }
 
-testConnections().then(workingUri => {
-  if (workingUri) {
-    console.log(`\n=> Recommended working URI: ${workingUri}`);
-  } else {
-    console.log("\n=> None of the Atlas variants succeeded. Will check network/whitelist or fallback.");
-  }
-  process.exit(0);
-});
+testConnection();

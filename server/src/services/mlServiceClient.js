@@ -142,14 +142,28 @@ export const runDemandAndPricingEngine = async (product, competitors = [], userI
   }
 
   // --- INTERNAL REGRESSOR & SHAP EXPLAINER ---
-  const compPrices = competitors.length > 0 ? competitors.map(c => c.price) : [product.currentPrice];
-  const compPrice = compPrices[0];
+  const validCompPrices = competitors.map(c => Number(c.price)).filter(p => p > 0);
+  const hasCompetitors = validCompPrices.length > 0;
+  const compPrice = hasCompetitors ? Math.min(...validCompPrices) : product.currentPrice;
   const ratingAdvantage = product.rating - 4.2;
 
-  // Base recommendation targeting competitor
-  let rawRec = compPrice > product.costPrice * 1.3 ? compPrice * 0.98 : compPrice * 1.02;
-  if (ratingAdvantage > 0.2) {
-    rawRec += Math.max(25, +(rawRec * 0.03).toFixed(2));
+  // Base recommendation: keep strictly below competitor price whenever cost allows a margin
+  const canUndercut = hasCompetitors && product.costPrice < compPrice;
+  let rawRec;
+  if (canUndercut) {
+    const strictBelow = Math.floor((compPrice - 0.01) * 100 + 1e-6) / 100;
+    const targetUndercut = compPrice > product.costPrice * 1.25 ? compPrice * 0.965 : Math.max(product.costPrice * 1.015, compPrice * 0.985);
+    rawRec = Math.min(targetUndercut, strictBelow);
+    if (ratingAdvantage > 0.2) {
+      rawRec = Math.min(strictBelow, rawRec + +(rawRec * 0.008).toFixed(2));
+    }
+  } else if (hasCompetitors) {
+    rawRec = product.costPrice * 1.02;
+  } else {
+    rawRec = product.currentPrice > product.costPrice * 1.3 ? product.currentPrice * 0.98 : product.currentPrice * 1.02;
+    if (ratingAdvantage > 0.2) {
+      rawRec += +(rawRec * 0.015).toFixed(2);
+    }
   }
 
   const recommendedPrice = +Math.max(0.01, rawRec).toFixed(2);

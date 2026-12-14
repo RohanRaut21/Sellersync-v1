@@ -533,11 +533,14 @@ export const DemandForecast = () => {
         </div>
       </div>
 
-      {/* Stage 2 TreeSHAP Explanation */}
+      {/* Stage 2 Pricing Decision Drivers (TreeSHAP) */}
       <ShapExplainerChart
         shapDrivers={forecast.shapDrivers}
         rationale={forecast.pricingRationale}
         confidenceScore={forecast.confidenceScore}
+        recommendedPrice={forecast.recommendedPrice}
+        currentPrice={prod.currentPrice}
+        competitorPrice={s1?.competitorPrice}
       />
     </div>
   );

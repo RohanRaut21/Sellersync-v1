@@ -118,7 +118,7 @@ def test_simulate_monotonic_and_zero_delta_at_current_price():
         assert res_low.json()["simulated_demand_30d"] >= res_high.json()["simulated_demand_30d"]
 
 
-def test_predict_never_exceeds_ten_percent_above_competitor():
+def test_predict_strictly_below_competitor_when_profitable():
     scenarios = [
         ("High-price narrow margin", "Home Appliances", 226000.0, 215000.0, 226000.0, 5, "In Stock"),
         ("High-price comp OOS", "Electronics", 226000.0, 205000.0, 226000.0, 5, "Out of Stock"),
@@ -148,5 +148,25 @@ def test_predict_never_exceeds_ten_percent_above_competitor():
             res = client.post("/predict", json=payload)
             assert res.status_code == 200
             rec = res.json()["recommended_price"]
-            assert rec <= round(comp * 1.10, 2), f"{name}: {rec} exceeded 10% above {comp}"
+            assert rec < comp, f"{name}: {rec} was not strictly below competitor {comp}"
             assert rec >= round(comp * 0.90, 2), f"{name}: {rec} dropped >10% below {comp}"
+
+        # Unprofitable cost >= comp edge case keeps profitable price above cost
+        unprofitable = {
+            "product_id": "cap-edge",
+            "sku": "CAP-EDGE",
+            "name": "Tight Cost Item",
+            "category": "Electronics",
+            "current_price": 1000.0,
+            "cost_price": 1050.0,
+            "stock": 20,
+            "low_stock_threshold": 10,
+            "rating": 4.5,
+            "review_count": 100,
+            "sales_last_30d": 20,
+            "month": 12,
+            "competitors": [{"name": "Rival", "marketplace": "Amazon", "price": 1000.0, "rating": 4.2, "stock_status": "In Stock"}],
+        }
+        res_edge = client.post("/predict", json=unprofitable)
+        assert res_edge.status_code == 200
+        assert res_edge.json()["recommended_price"] > unprofitable["cost_price"]

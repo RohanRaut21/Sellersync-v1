@@ -107,16 +107,23 @@ class DemandAndPriceEngine:
     ) -> Tuple[dict, np.ndarray]:
         comp_price = ctx["competitor_min_price"]
 
-        # Anchor candidate price grid tightly to practical market & cost corridor:
-        # When competitors exist, strictly cap optimal recommended price at +10% above competitor's price.
-        if has_competitors:
-            high_price = comp_price * 1.10
-            if cost_price * 1.02 < high_price:
-                low_price = min(high_price * 0.98, max(cost_price * 1.02, comp_price * 0.90))
-            elif cost_price < high_price:
-                low_price = max(cost_price * 1.002, comp_price * 0.90)
+        # Anchor candidate price grid strictly below competitor price whenever cost allows a profit margin,
+        # maximizing expected profit weighted by Buy-Box conversion probability.
+        can_undercut = has_competitors and cost_price < comp_price
+        if can_undercut:
+            strict_below = math.floor((comp_price - 0.01) * 100.0 + 1e-6) / 100.0
+            target_high = min(comp_price * 0.995, comp_price - (1.0 if comp_price >= 20.0 else 0.05))
+            if cost_price * 1.015 < target_high:
+                high_price = target_high
+                low_price = min(high_price * 0.99, max(cost_price * 1.015, comp_price * 0.90))
             else:
-                low_price = high_price * 0.98
+                high_price = max(round((cost_price + comp_price) * 0.5, 2), strict_below)
+                high_price = min(high_price, strict_below)
+                low_price = min(high_price * 0.998, max(cost_price * 1.001, (cost_price + high_price) * 0.5))
+        elif has_competitors:
+            # Cost >= competitor price: cannot profitably undercut, keep narrow positive margin floor
+            low_price = cost_price * 1.01
+            high_price = cost_price * 1.05
         else:
             low_price = max(cost_price * 1.02, current_price * 0.90)
             high_price = max(low_price * 1.05, current_price * 1.10)
@@ -130,11 +137,17 @@ class DemandAndPriceEngine:
         # preserves the Buy-Box resistance above comp_price (u > 0) while keeping profit strictly smooth & unimodal
         u = np.log(np.maximum(grid_prices.astype(np.float64), 1.0) / max(comp_price, 1.0))
         u_pos = np.maximum(0.0, u)
-        A = np.column_stack([np.ones_like(u), u, u_pos, u ** 2])
-        # Small ridge penalty stabilizes coefficients when u range is narrow
-        ridge = np.diag([0.0, 1e-4, 1e-4, 1e-3])
-        beta = np.linalg.solve(A.T @ A + ridge, A.T @ raw_log_demands)
-        c0, b_neg, b_hinge, a_quad = float(beta[0]), float(beta[1]), float(beta[2]), float(beta[3])
+        if np.any(u_pos > 1e-9):
+            A = np.column_stack([np.ones_like(u), u, u_pos, u ** 2])
+            # Small ridge penalty stabilizes coefficients when u range is narrow
+            ridge = np.diag([0.0, 1e-4, 1e-4, 1e-3])
+            beta = np.linalg.solve(A.T @ A + ridge, A.T @ raw_log_demands)
+            c0, b_neg, b_hinge, a_quad = float(beta[0]), float(beta[1]), float(beta[2]), float(beta[3])
+        else:
+            A = np.column_stack([np.ones_like(u), u, u ** 2])
+            ridge = np.diag([0.0, 1e-4, 1e-3])
+            beta = np.linalg.solve(A.T @ A + ridge, A.T @ raw_log_demands)
+            c0, b_neg, b_hinge, a_quad = float(beta[0]), float(beta[1]), 0.0, float(beta[2])
 
         # Enforce economic sanity: demand decreases with price (b_neg <= -0.5, b_hinge <= 0, a_quad <= -0.1)
         b_neg = min(b_neg, -0.5)
@@ -145,8 +158,16 @@ class DemandAndPriceEngine:
         smoothed_log = np.minimum.accumulate(smoothed_log)
         smoothed_demands = np.maximum(0.0, np.expm1(smoothed_log))
 
-        # Maximize smooth unimodal monthly profit
-        profits = (grid_prices.astype(np.float64) - cost_price) * smoothed_demands
+        # Maximize smooth unimodal expected profit; when competitors exist, weight by Buy-Box conversion lift
+        # so meaningful undercuts below competitor_price increase expected sales probability.
+        prices_f64 = grid_prices.astype(np.float64)
+        if can_undercut:
+            undercut_frac = np.maximum(0.0, (comp_price - prices_f64) / max(comp_price, 1.0))
+            comp_pressure = 0.55 + 0.45 * float(ctx.get("competitor_in_stock_ratio", 1.0))
+            win_prob_lift = 1.0 + comp_pressure * 0.45 * (1.0 - np.exp(-undercut_frac / 0.025))
+            profits = (prices_f64 - cost_price) * smoothed_demands * win_prob_lift
+        else:
+            profits = (prices_f64 - cost_price) * smoothed_demands
         best_idx = int(np.argmax(profits))
 
         # Parabolic sub-grid interpolation around peak for continuous price stability
@@ -168,9 +189,9 @@ class DemandAndPriceEngine:
             rec_price = min(high_price, rec_price * 1.025)
 
         rec_price = round(float(np.clip(rec_price, low_price, high_price)), 2)
-        if has_competitors:
-            strict_cap = math.floor(comp_price * 1.10 * 100.0 + 1e-6) / 100.0
-            rec_price = min(rec_price, strict_cap)
+        if can_undercut:
+            strict_below = math.floor((comp_price - 0.01) * 100.0 + 1e-6) / 100.0
+            rec_price = min(rec_price, strict_below)
 
         # Evaluate exact optimal vector at rec_price for TreeSHAP & metrics
         x_opt = build_feature_vector(rec_price, ctx)

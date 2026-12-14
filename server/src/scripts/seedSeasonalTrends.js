@@ -1,15 +1,13 @@
+import '../config/env.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import mongoose from 'mongoose';
-import dotenv from 'dotenv';
 import { SeasonalTrend } from '../models/SeasonalTrend.js';
 import { buildSeasonalTrendsRecords } from '../data/seasonalTrendsCatalog.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 async function seedSeasonalTrends() {
   const records = buildSeasonalTrendsRecords({ marketplace: 'Amazon' });
@@ -24,7 +22,7 @@ async function seedSeasonalTrends() {
   // 2. Seed MongoDB Atlas collection
   try {
     console.log('[Seed] Connecting to MongoDB Atlas...');
-    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 8000 });
+    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000, family: 4 });
     console.log('[Seed] Connected to MongoDB Atlas.');
 
     await SeasonalTrend.deleteMany({ marketplace: 'Amazon' });
