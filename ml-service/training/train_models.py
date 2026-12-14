@@ -14,8 +14,8 @@ from training.generate_dataset import generate_training_data
 def train_and_save() -> dict:
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    print("[Train] Generating 75,000-row training dataset calibrated with seasonal_trends.db...")
-    X, y_log = generate_training_data(n_samples=75000, seed=42)
+    print("[Train] Generating 90,000-row training dataset calibrated with seasonal_trends.db...")
+    X, y_log = generate_training_data(n_samples=90000, seed=42)
 
     X_train, X_val, y_train, y_val = train_test_split(X, y_log, test_size=0.20, random_state=42)
 
@@ -81,7 +81,7 @@ def train_and_save() -> dict:
     )
 
     metadata = {
-        "model_version": "xgb-demand-v3",
+        "model_version": "xgb-demand-v6",
         "trained_at": datetime.now(timezone.utc).isoformat(),
         "train_samples": int(len(X_train)),
         "val_samples": int(len(X_val)),

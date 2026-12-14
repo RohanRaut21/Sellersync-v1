@@ -1,9 +1,9 @@
 import json
+import math
 from pathlib import Path
 from typing import Tuple
 import joblib
 import numpy as np
-from scipy.ndimage import gaussian_filter1d
 
 from app.services.feature_engineer import build_candidate_grid_matrix, build_feature_vector
 
@@ -106,29 +106,47 @@ class DemandAndPriceEngine:
         brand_matched: bool,
     ) -> Tuple[dict, np.ndarray]:
         comp_price = ctx["competitor_min_price"]
-        max_comp = ctx["competitor_max_price"]
 
-        # Anchor candidate price grid tightly to market & cost corridor
-        low_price = max(cost_price * 1.03, comp_price * 0.78)
-        high_price = max(max_comp * 1.32, comp_price * 1.35, cost_price * 1.35)
-        if current_price > high_price:
-            high_price = current_price * 1.10
-        if high_price <= low_price:
-            high_price = low_price * 1.35
+        # Anchor candidate price grid tightly to practical market & cost corridor:
+        # When competitors exist, strictly cap optimal recommended price at +10% above competitor's price.
+        if has_competitors:
+            high_price = comp_price * 1.10
+            if cost_price * 1.02 < high_price:
+                low_price = min(high_price * 0.98, max(cost_price * 1.02, comp_price * 0.90))
+            elif cost_price < high_price:
+                low_price = max(cost_price * 1.002, comp_price * 0.90)
+            else:
+                low_price = high_price * 0.98
+        else:
+            low_price = max(cost_price * 1.02, current_price * 0.90)
+            high_price = max(low_price * 1.05, current_price * 1.10)
 
         # Dense 121-point grid in a single fast XGBoost batch predict
         grid_prices = np.linspace(low_price, high_price, 121, dtype=np.float32)
         X_grid = build_candidate_grid_matrix(grid_prices, ctx)
-
-        # Smooth in log-demand space (eliminates XGBoost bin steps while preserving elasticity curve)
         raw_log_demands = self.model.predict(X_grid).astype(np.float64)
-        smoothed_log = gaussian_filter1d(raw_log_demands, sigma=5.0, mode="nearest")
+
+        # Fit an asymmetric hinge-quadratic elasticity curve in u = log(P / comp_price):
+        # preserves the Buy-Box resistance above comp_price (u > 0) while keeping profit strictly smooth & unimodal
+        u = np.log(np.maximum(grid_prices.astype(np.float64), 1.0) / max(comp_price, 1.0))
+        u_pos = np.maximum(0.0, u)
+        A = np.column_stack([np.ones_like(u), u, u_pos, u ** 2])
+        # Small ridge penalty stabilizes coefficients when u range is narrow
+        ridge = np.diag([0.0, 1e-4, 1e-4, 1e-3])
+        beta = np.linalg.solve(A.T @ A + ridge, A.T @ raw_log_demands)
+        c0, b_neg, b_hinge, a_quad = float(beta[0]), float(beta[1]), float(beta[2]), float(beta[3])
+
+        # Enforce economic sanity: demand decreases with price (b_neg <= -0.5, b_hinge <= 0, a_quad <= -0.1)
+        b_neg = min(b_neg, -0.5)
+        b_hinge = min(b_hinge, 0.0)
+        a_quad = min(a_quad, -0.10)
+
+        smoothed_log = c0 + b_neg * u + b_hinge * u_pos + a_quad * (u ** 2)
         smoothed_log = np.minimum.accumulate(smoothed_log)
         smoothed_demands = np.maximum(0.0, np.expm1(smoothed_log))
 
-        # Maximize smoothed expected monthly profit cleanly without hard stock-cliff spikes
-        raw_profits = (grid_prices.astype(np.float64) - cost_price) * smoothed_demands
-        profits = gaussian_filter1d(raw_profits, sigma=3.0, mode="nearest")
+        # Maximize smooth unimodal monthly profit
+        profits = (grid_prices.astype(np.float64) - cost_price) * smoothed_demands
         best_idx = int(np.argmax(profits))
 
         # Parabolic sub-grid interpolation around peak for continuous price stability
@@ -150,6 +168,9 @@ class DemandAndPriceEngine:
             rec_price = min(high_price, rec_price * 1.025)
 
         rec_price = round(float(np.clip(rec_price, low_price, high_price)), 2)
+        if has_competitors:
+            strict_cap = math.floor(comp_price * 1.10 * 100.0 + 1e-6) / 100.0
+            rec_price = min(rec_price, strict_cap)
 
         # Evaluate exact optimal vector at rec_price for TreeSHAP & metrics
         x_opt = build_feature_vector(rec_price, ctx)

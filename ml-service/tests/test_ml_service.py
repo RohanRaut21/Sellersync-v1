@@ -116,3 +116,37 @@ def test_simulate_monotonic_and_zero_delta_at_current_price():
         assert res_low.status_code == 200
         assert res_high.status_code == 200
         assert res_low.json()["simulated_demand_30d"] >= res_high.json()["simulated_demand_30d"]
+
+
+def test_predict_never_exceeds_ten_percent_above_competitor():
+    scenarios = [
+        ("High-price narrow margin", "Home Appliances", 226000.0, 215000.0, 226000.0, 5, "In Stock"),
+        ("High-price comp OOS", "Electronics", 226000.0, 205000.0, 226000.0, 5, "Out of Stock"),
+        ("Watch narrow margin OOS", "Watches & Eyewear", 45000.0, 38000.0, 40000.0, 8, "Out of Stock"),
+        ("Laptop low stock", "Computers & Accessories", 125000.0, 110000.0, 120000.0, 10, "In Stock"),
+        ("Budget SKU", "Beauty & Personal Care", 1499.0, 450.0, 1499.0, 50, "In Stock"),
+    ]
+    with TestClient(app) as client:
+        for name, cat, curr, cost, comp, stock, cstock in scenarios:
+            payload = {
+                "product_id": f"cap-{cat[:4]}",
+                "sku": "CAP-001",
+                "name": name,
+                "category": cat,
+                "current_price": curr,
+                "cost_price": cost,
+                "stock": stock,
+                "low_stock_threshold": 15,
+                "rating": 4.9,
+                "review_count": 2000,
+                "sales_last_30d": 50,
+                "month": 12,
+                "competitors": [
+                    {"name": "Amazon Rival", "marketplace": "Amazon", "price": comp, "rating": 3.8, "stock_status": cstock}
+                ],
+            }
+            res = client.post("/predict", json=payload)
+            assert res.status_code == 200
+            rec = res.json()["recommended_price"]
+            assert rec <= round(comp * 1.10, 2), f"{name}: {rec} exceeded 10% above {comp}"
+            assert rec >= round(comp * 0.90, 2), f"{name}: {rec} dropped >10% below {comp}"

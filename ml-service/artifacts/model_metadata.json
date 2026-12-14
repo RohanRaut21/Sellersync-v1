@@ -1,8 +1,8 @@
 {
-  "model_version": "xgb-demand-v3",
-  "trained_at": "2026-12-12T06:10:35.003269+00:00",
-  "train_samples": 60000,
-  "val_samples": 15000,
+  "model_version": "xgb-demand-v6",
+  "trained_at": "2026-12-12T17:25:17.177560+00:00",
+  "train_samples": 72000,
+  "val_samples": 18000,
   "feature_names": [
     "own_price",
     "log_own_price",
@@ -40,10 +40,10 @@
     1
   ],
   "metrics": {
-    "val_r2_log": 0.9978,
-    "val_mae_units": 7.95,
-    "val_rmse_units": 24.68,
-    "val_mape_pct": 5.5,
+    "val_r2_log": 0.9951,
+    "val_mae_units": 10.2,
+    "val_rmse_units": 43.51,
+    "val_mape_pct": 13.21,
     "monotonicity_violations": 0
   }
 }
