@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ShapExplainerChart } from '../components/ShapExplainerChart';
+import { SellerGrowthAdvisor } from '../components/SellerGrowthAdvisor';
 import {
   Activity,
   ArrowLeft,
@@ -541,6 +542,14 @@ export const DemandForecast = () => {
         recommendedPrice={forecast.recommendedPrice}
         currentPrice={prod.currentPrice}
         competitorPrice={s1?.competitorPrice}
+      />
+
+      {/* AI Profit & Growth Playbook (Grok Strategist) */}
+      <SellerGrowthAdvisor
+        product={prod}
+        forecast={forecast}
+        stage1Features={s1}
+        onApplyPrice={updateProductPrice}
       />
     </div>
   );

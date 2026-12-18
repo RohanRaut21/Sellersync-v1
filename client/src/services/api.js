@@ -162,6 +162,29 @@ export const api = {
     return await res.json();
   },
 
+  // Grok AI Seller Growth & Profit Playbook
+  async getGrowthPlaybook(id, refresh = false) {
+    const res = await fetch(`${API_BASE}/forecast/${id}/advisor?refresh=${refresh}`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ refresh })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to generate growth playbook');
+    return data;
+  },
+
+  async askGrowthAdvisor(id, question) {
+    const res = await fetch(`${API_BASE}/forecast/${id}/advisor/ask`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ question })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to answer advisor question');
+    return data;
+  },
+
   // Prediction History
   async getHistory() {
     const res = await fetch(`${API_BASE}/forecast/history/all`, {
@@ -194,10 +217,13 @@ export const api = {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to fetch Amazon suggestions');
+    if (data.staleClientKey) {
+      localStorage.removeItem('sellersync_serpapi_key');
+    }
     return data;
   },
 
-  // Real-Time Amazon Search via SerpApi
+  // Real-Time Amazon Search via SerpApi / SearchApi
   async searchAmazon(query, domain = 'amazon.in', apiKey = null) {
     const params = new URLSearchParams({ query, domain });
     const headers = getAuthHeaders();
@@ -209,6 +235,9 @@ export const api = {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to search Amazon');
+    if (data.staleClientKey) {
+      localStorage.removeItem('sellersync_serpapi_key');
+    }
     return data;
   },
 

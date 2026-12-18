@@ -121,6 +121,10 @@ const productSchema = new mongoose.Schema(
       type: forecastSchema,
       required: true
     },
+    growthPlaybook: {
+      type: mongoose.Schema.Types.Mixed,
+      default: undefined
+    },
     lastAnalyzed: {
       type: String,
       default: () => new Date().toISOString().replace('T', ' ').slice(0, 16)

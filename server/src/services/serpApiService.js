@@ -437,22 +437,49 @@ export const searchAmazonProducts = async ({ query, domain = 'amazon.in', apiKey
     throw new Error('Query parameter is required for Amazon search');
   }
 
-  const effectiveApiKey = apiKey || process.env.SERPAPI_API_KEY;
+  const envApiKey = (process.env.SERPAPI_API_KEY || '').trim();
+  const passedApiKey = (apiKey || '').trim();
+  const isValidCandidate = (k) => Boolean(k && k !== 'DEMO_KEY' && k !== 'YOUR_SERPAPI_KEY');
 
-  // If API key is available, call SerpApi live
-  if (effectiveApiKey && effectiveApiKey !== 'DEMO_KEY' && effectiveApiKey !== 'YOUR_SERPAPI_KEY') {
+  const candidateKeys = [];
+  if (isValidCandidate(passedApiKey)) {
+    candidateKeys.push({ key: passedApiKey, origin: 'client' });
+  }
+  if (isValidCandidate(envApiKey) && envApiKey !== passedApiKey) {
+    candidateKeys.push({ key: envApiKey, origin: 'env' });
+  }
+
+  let effectiveApiKey = candidateKeys[0]?.key || '';
+  let clientKeyFailed = false;
+
+  // Support both 64-char hex SerpApi keys (serpapi.com) and SearchApi.io tokens (searchapi.io)
+  for (const candidate of candidateKeys) {
+    const activeKey = candidate.key;
+    const isSerpApiHex = /^[0-9a-f]{64}$/i.test(activeKey);
+    const provider = isSerpApiHex ? 'serpapi' : 'searchapi';
     try {
-      console.log(`[SerpApi] Initiating live Amazon search for: "${cleanQuery}" on ${domain}...`);
-      const response = await axios.get('https://serpapi.com/search.json', {
-        params: {
-          engine: 'amazon',
-          k: cleanQuery,
-          amazon_domain: domain,
-          page: page || 1,
-          api_key: effectiveApiKey
-        },
-        timeout: 12000
-      });
+      console.log(`[MarketSearch:${provider}] Initiating live Amazon search for: "${cleanQuery}" on ${domain}...`);
+      const response = isSerpApiHex
+        ? await axios.get('https://serpapi.com/search.json', {
+            params: {
+              engine: 'amazon',
+              k: cleanQuery,
+              amazon_domain: domain,
+              page: page || 1,
+              api_key: activeKey
+            },
+            timeout: 12000
+          })
+        : await axios.get('https://www.searchapi.io/api/v1/search', {
+            params: {
+              engine: 'amazon_search',
+              q: cleanQuery,
+              amazon_domain: domain,
+              page: page || 1,
+              api_key: activeKey
+            },
+            timeout: 12000
+          });
 
       const organicResults = response.data.organic_results || [];
 
@@ -499,6 +526,10 @@ export const searchAmazonProducts = async ({ query, domain = 'amazon.in', apiKey
               ? rawAvailText
               : 'In Stock';
 
+          const deliveryInput =
+            item.delivery ||
+            [item.fulfillment?.fastest_delivery?.text, item.fulfillment?.standard_delivery?.text].filter(Boolean);
+
           return {
             position: item.position || index + 1,
             asin: item.asin || `B0${Math.random().toString(36).substring(2, 9).toUpperCase()}`,
@@ -510,18 +541,19 @@ export const searchAmazonProducts = async ({ query, domain = 'amazon.in', apiKey
             currency: item.price?.currency || 'INR',
             rating: Number(item.rating) > 0 ? Number(item.rating) : 4.2,
             reviews: Number(item.ratings_total || item.reviews) || 0,
-            isPrime: Boolean(item.prime || item.is_prime),
-            delivery: normalizeText(item.delivery, 'Prime Delivery Available'),
+            isPrime: Boolean(item.prime || item.is_prime || item.fulfillment?.is_prime),
+            delivery: normalizeText(deliveryInput, 'Prime Delivery Available'),
             stockStatus,
             badge: item.badge ? normalizeText(item.badge, null) : null,
-            source: 'serpapi_live'
+            source: provider === 'searchapi' ? 'searchapi_live' : 'serpapi_live'
           };
         });
 
         return {
           success: true,
           mode: 'live',
-          source: 'serpapi_live',
+          source: provider === 'searchapi' ? 'searchapi_live' : 'serpapi_live',
+          staleClientKey: clientKeyFailed && candidate.origin === 'env',
           query: cleanQuery,
           domain,
           totalResults: response.data.search_information?.total_results || formatted.length,
@@ -531,7 +563,10 @@ export const searchAmazonProducts = async ({ query, domain = 'amazon.in', apiKey
         };
       }
     } catch (serpError) {
-      console.warn(`[SerpApi] Live call failed (${serpError.response?.status || serpError.message}). Falling back to smart live simulation.`);
+      if (candidate.origin === 'client') {
+        clientKeyFailed = true;
+      }
+      console.warn(`[MarketSearch:${provider}] Live call failed (${serpError.response?.status || serpError.message}). Trying next option.`);
     }
   }
 
@@ -604,11 +639,10 @@ export const suggestAmazonProducts = async ({ query, domain = 'amazon.in', apiKe
     return { success: true, mode: 'idle', query: cleanQuery, suggestions: [] };
   }
 
-  const effectiveApiKey = apiKey || process.env.SERPAPI_API_KEY;
   const searchOutcome = await searchAmazonProducts({
     query: cleanQuery,
     domain,
-    apiKey: effectiveApiKey,
+    apiKey,
     page: 1
   });
 
@@ -630,6 +664,7 @@ export const suggestAmazonProducts = async ({ query, domain = 'amazon.in', apiKe
   return {
     success: true,
     mode: searchOutcome.mode,
+    staleClientKey: Boolean(searchOutcome.staleClientKey),
     query: cleanQuery,
     domain,
     suggestions

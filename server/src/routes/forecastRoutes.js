@@ -3,7 +3,9 @@ import {
   runForecast, 
   applyPrice, 
   getPredictionHistory, 
-  simulatePriceSensitivity 
+  simulatePriceSensitivity,
+  getGrowthPlaybook,
+  askGrowthAdvisor
 } from '../controllers/forecastController.js';
 import { optionalAuth } from '../middleware/authMiddleware.js';
 
@@ -13,6 +15,8 @@ router.use(optionalAuth);
 
 router.post('/simulate', simulatePriceSensitivity);
 router.get('/history/all', getPredictionHistory);
+router.post('/:productId/advisor/ask', askGrowthAdvisor);
+router.post('/:productId/advisor', getGrowthPlaybook);
 router.post('/:productId', runForecast);
 router.post('/apply/:productId', applyPrice);
 
