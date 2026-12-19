@@ -1,0 +1,14 @@
+{
+  "name": "sellersync",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SellerSync fullstack web service (React frontend + Express API gateway)",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "npm --prefix client install --include=dev && npm --prefix client run build && npm --prefix server install --omit=dev",
+    "start": "npm --prefix server start",
+    "install:all": "npm --prefix client install && npm --prefix server install"
+  }
+}

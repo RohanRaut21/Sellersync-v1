@@ -1,4 +1,11 @@
-const API_BASE = 'http://localhost:5000/api';
+const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const API_BASE = rawApiUrl
+  ? rawApiUrl.endsWith('/api')
+    ? rawApiUrl
+    : `${rawApiUrl}/api`
+  : import.meta.env.PROD
+  ? '/api'
+  : 'http://localhost:5000/api';
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem('sellersync_token');

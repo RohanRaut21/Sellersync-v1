@@ -1,6 +1,10 @@
 import axios from 'axios';
 
-const getMlServiceUrl = () => process.env.ML_SERVICE_URL || 'http://127.0.0.1:8000';
+const getMlServiceUrl = () => {
+  const raw = (process.env.ML_SERVICE_URL || 'http://127.0.0.1:8000').trim().replace(/\/+$/, '');
+  if (!raw) return 'http://127.0.0.1:8000';
+  return /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+};
 
 const buildMlPayload = (product, competitors = []) => ({
   product_id: product._id.toString(),
@@ -28,7 +32,7 @@ const buildMlPayload = (product, competitors = []) => ({
 
 export const getMlServiceHealth = async () => {
   try {
-    const response = await axios.get(`${getMlServiceUrl()}/health`, { timeout: 1000 });
+    const response = await axios.get(`${getMlServiceUrl()}/health`, { timeout: 3000 });
     return { status: 'online', ...response.data };
   } catch (error) {
     return { status: 'offline', error: error.message };
@@ -43,7 +47,7 @@ export const runPriceSimulation = async (product, competitors = [], candidatePri
   };
 
   try {
-    const response = await axios.post(`${mlServiceUrl}/simulate`, payload, { timeout: 3000 });
+    const response = await axios.post(`${mlServiceUrl}/simulate`, payload, { timeout: 8000 });
     if (response.data && response.data.simulated_demand_30d !== undefined) {
       return {
         productId: product._id,
@@ -98,7 +102,7 @@ export const runDemandAndPricingEngine = async (product, competitors = [], userI
 
   try {
     // Attempt connecting to Python FastAPI ML Service
-    const response = await axios.post(`${mlServiceUrl}/predict`, payload, { timeout: 4000 });
+    const response = await axios.post(`${mlServiceUrl}/predict`, payload, { timeout: 10000 });
     if (response.data && response.data.recommended_price) {
       console.log(`[ML Engine] Received forecast from Python microservice for ${product.sku} (${response.data.inference_ms ?? '?'}ms)`);
       const s1 = response.data.stage1_features;
