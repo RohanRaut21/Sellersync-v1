@@ -1,9 +1,13 @@
 const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const isLocalBrowser =
+  typeof window !== 'undefined' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
 const API_BASE = rawApiUrl
   ? rawApiUrl.endsWith('/api')
     ? rawApiUrl
     : `${rawApiUrl}/api`
-  : import.meta.env.PROD
+  : import.meta.env.PROD || !isLocalBrowser
   ? '/api'
   : 'http://localhost:5000/api';
 

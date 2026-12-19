@@ -7,7 +7,8 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "build": "npm --prefix client install --include=dev && npm --prefix client run build && npm --prefix server install --omit=dev",
+    "build:client": "node -e \"require('child_process').execSync('npm --prefix client run build', { stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production' } })\"",
+    "build": "npm --prefix client install --include=dev && npm run build:client && npm --prefix server install --omit=dev",
     "start": "npm --prefix server start",
     "install:all": "npm --prefix client install && npm --prefix server install"
   }
